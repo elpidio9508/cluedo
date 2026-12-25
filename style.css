@@ -139,6 +139,25 @@ aside { position: sticky; top: 16px; padding-top: 12px }
   background: url(anilla.svg) repeat-x left / 8.33333% 100%;
 }
 .paper label { margin: 39px 0 10px var(--margin); font-size: 32px; font-weight: bold; letter-spacing: -1px }
+#turn-summary:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  max-height: 40%;
+  min-height: 0;
+  margin: 0 5% 8px var(--margin);
+  border-bottom: 1px solid #a4b9b49c;
+}
+#summary-heading { font: 600 14px "Segoe UI", system-ui, sans-serif; color: #745628 }
+#turn-summary ol {
+  margin: 5px 0 0;
+  padding: 0 6px 0 28px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  font: 16px/1.35 Georgia, serif;
+}
+#turn-summary li { padding-bottom: 8px }
+#turn-summary li::marker { color: #745628; font-weight: bold }
 label svg { width: 23px; height: 23px; color: #927441; margin-left: 3px }
 textarea {
   background: repeating-linear-gradient(transparent 0 31px, #a4b9b49c 31px 32px) local;
@@ -146,6 +165,7 @@ textarea {
   color: #173d45;
   padding: 2px 6% 0 var(--margin);
   resize: none;
+  min-height: 100px;
   width: 100%;
   flex: 1;
   position: relative;

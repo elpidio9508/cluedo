@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#103c34">
   <title>Cluedo · Hoja de detective</title>
   <link rel="icon" href="lupa.svg">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="app.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <header>
@@ -28,6 +28,10 @@
         <label for="notes">Notas
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 5.3-1.6L21 6.7a2 2 0 0 0 0-2.8L20 3a2 2 0 0 0-2.8 0L4.5 15.7 3 21Zm12-15.8 3.8 3.9m-14.3 6.6 3.8 3.7"/></svg>
         </label>
+        <section id="turn-summary" aria-labelledby="summary-heading" hidden>
+          <h2 id="summary-heading">Resumen de turnos</h2>
+          <ol reversed tabindex="0"></ol>
+        </section>
         <textarea id="notes" placeholder="Escribe aquí tus pistas…" spellcheck="false"></textarea>
       </div>
       <div class="hint">

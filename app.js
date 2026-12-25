@@ -53,6 +53,8 @@ const dialog = document.querySelector("#reset");
 const turnDialog = document.querySelector("#turns");
 const form = document.querySelector("#turn-form");
 const list = document.querySelector("#history");
+const turnSummary = document.querySelector("#turn-summary");
+const summaryList = turnSummary.querySelector("ol");
 const players = document.querySelector("#players");
 const cancelEdit = document.querySelector("#cancel-edit");
 let turns = [];
@@ -128,6 +130,9 @@ function setEditor(index = null) {
 
 function renderTurns() {
   list.replaceChildren();
+  summaryList.replaceChildren();
+  turnSummary.hidden = turns.length === 0;
+  summaryList.scrollTop = 0;
   players.replaceChildren();
   document.querySelector("#empty").hidden = turns.length > 0;
   const names = new Set();
@@ -141,7 +146,12 @@ function renderTurns() {
     const cards = document.createElement("p");
     cards.textContent = [suspect, weapon, place].join(" · ");
     const answer = document.createElement("p");
-    answer.textContent = giver === "Nadie" ? "Nadie dio carta" : `${giver} dio carta`;
+    answer.textContent = `${giver} dio carta`;
+    const line = document.createElement("li");
+    const player = document.createElement("strong");
+    player.textContent = asker;
+    line.append(player, ` pidió ${suspect}, ${weapon} y ${place}. ${answer.textContent}.`);
+    summaryList.append(line);
     const edit = document.createElement("button");
     edit.textContent = "Editar";
     edit.addEventListener("click", () => setEditor(i));
