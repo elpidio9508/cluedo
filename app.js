@@ -47,7 +47,11 @@ const key = "cluedo-anotador.v1";
 const marks = ["", "×", "✓", "?"];
 const descriptions = ["en blanco", "cruz", "visto bueno", "duda"];
 const notes = document.querySelector("#notes");
-const sheet = document.querySelector("#sheet");
+const grid = document.querySelector("#grid");
+const setup = document.querySelector("#setup");
+const seats = document.querySelector("#seats");
+const hand = document.querySelector("#hand");
+const labels = groups.flatMap(group => group.rows.map(([label]) => label));
 const warning = document.querySelector("#warning");
 const dialog = document.querySelector("#reset");
 const turnDialog = document.querySelector("#turns");
@@ -59,7 +63,8 @@ const players = document.querySelector("#players");
 const cancelEdit = document.querySelector("#cancel-edit");
 let turns = [];
 let editing = null;
-const cells = [];
+let roster = [];
+let columns = [];
 
 function icon(shape) {
   if (shape.startsWith("#")) {
@@ -76,38 +81,213 @@ function mark(button, value) {
 
 function save() {
   try {
-    const values = cells.map(button => button.dataset.mark).join("");
-    localStorage.setItem(key, JSON.stringify({values, notes: notes.value, turns}));
+    const values = labels.map((_, i) => columns.map(col => col[i].dataset.mark).join("")).join("");
+    localStorage.setItem(key, JSON.stringify({values, roster, notes: notes.value, turns}));
     warning.hidden = true;
   } catch {
     warning.hidden = false;
   }
 }
 
-for (const group of groups) {
-  const table = document.createElement("table");
-  table.setAttribute("aria-label", group.name);
-  table.innerHTML = `<thead><tr>
-    <th scope="col"><div>${icon(group.icon)}${group.name}</div></th>
-    <th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th>
-  </tr></thead>`;
-  const body = table.createTBody();
-  for (const [label, shape] of group.rows) {
-    const row = body.insertRow();
-    row.innerHTML = `<th scope="row"><div>${icon(shape)}${label}</div></th>`;
-    for (let column = 1; column <= 4; column++) {
-      const button = document.createElement("button");
-      button.dataset.label = `${label}, columna ${column}`;
-      button.addEventListener("click", () => {
-        mark(button, (Number(button.dataset.mark) + 1) % marks.length);
-        save();
+function renderGrid(values = "") {
+  const width = roster.length || 4;
+  columns = Array.from({length: width}, () => []);
+  grid.replaceChildren();
+  grid.dataset.width = width;
+  document.querySelector("#player-help").hidden = !roster.length;
+  for (const group of groups) {
+    const table = document.createElement("table");
+    table.setAttribute("aria-label", group.name);
+    const head = table.createTHead().insertRow();
+    head.innerHTML = `<th scope="col"><div>${icon(group.icon)}${group.name}</div></th>`;
+    columns.forEach((_, c) => {
+      const th = document.createElement("th");
+      th.scope = "col";
+      const player = roster[c];
+      if (player) {
+        const button = document.createElement("button");
+        button.innerHTML = "<span></span><small></small>";
+        button.querySelector("span").textContent = player.me ? "Yo" : player.name;
+        button.addEventListener("click", () => openHand(c));
+        th.classList.toggle("mine", player.me);
+        th.append(button);
+      } else {
+        th.textContent = c + 1;
+      }
+      head.append(th);
+    });
+    const body = table.createTBody();
+    for (const [label, shape] of group.rows) {
+      const row = body.insertRow();
+      row.innerHTML = `<th scope="row"><div>${icon(shape)}${label}</div></th>`;
+      columns.forEach((col, c) => {
+        const i = col.length;
+        const button = document.createElement("button");
+        button.dataset.label = label + ", " + (roster[c]?.name || `columna ${c + 1}`);
+        const value = Number(values[i * width + c]);
+        mark(button, marks[value] ? value : 0);
+        button.addEventListener("click", () => {
+          let next = (Number(button.dataset.mark) + 1) % marks.length;
+          // A tap cycles through annotations. Only an explicit hand edit transfers a card.
+          if (next === 2 && roster.length && ownerOf(i) !== -1) next = 3;
+          changeMark(c, i, next);
+        });
+        row.insertCell().append(button);
+        col.push(button);
       });
-      row.insertCell().append(button);
-      cells.push(button);
+    }
+    grid.append(table);
+  }
+  updateCounts();
+}
+
+function updateCounts() {
+  roster.forEach((player, c) => {
+    const known = columns[c].filter(cell => cell.dataset.mark === "2").length;
+    const excess = player.total !== null && known > player.total;
+    const count = `${known}/${player.total ?? "?"}`;
+    grid.querySelectorAll(`thead th:nth-child(${c + 2}) button`).forEach(button => {
+      button.querySelector("small").textContent = count;
+      button.title = `${player.name} · ${count} cartas`;
+      button.setAttribute("aria-label", button.title + (player.me ? ", yo" : ""));
+      button.classList.toggle("excess", excess);
+    });
+    if (hand.open && Number(hand.dataset.column) === c) {
+      const status = document.querySelector("#hand-count");
+      status.textContent = count + " cartas conocidas" + (excess ? " · Revisa el total" : "");
+      status.classList.toggle("excess", excess);
+    }
+  });
+}
+
+function ownerOf(i) {
+  return columns.findIndex(col => col[i].dataset.mark === "2");
+}
+
+function changeMark(c, i, value) {
+  if (roster.length && value === 2) {
+    const owner = ownerOf(i);
+    if (owner !== -1 && owner !== c) {
+      if (!confirm(`${roster[owner].name} ya tiene «${labels[i]}». ¿Pasar la carta a ${roster[c].name}?`)) return false;
+      mark(columns[owner][i], 0);
     }
   }
-  sheet.append(table);
+  mark(columns[c][i], value);
+  updateCounts();
+  save();
+  return true;
 }
+
+function openHand(c) {
+  const player = roster[c];
+  hand.dataset.column = c;
+  document.querySelector("#hand-title").textContent = [player.name, player.me ? "Yo" : "", player.character].filter(Boolean).join(" · ");
+  const cards = document.querySelector("#cards");
+  cards.replaceChildren();
+  let index = 0;
+  for (const group of groups) {
+    const heading = document.createElement("h3");
+    heading.textContent = group.name;
+    cards.append(heading);
+    for (const [label, shape] of group.rows) {
+      const i = index++;
+      const row = document.createElement("label");
+      row.innerHTML = `<input type="checkbox">${icon(shape)}${label}`;
+      const box = row.querySelector("input");
+      box.checked = columns[c][i].dataset.mark === "2";
+      box.addEventListener("change", () => {
+        if (!changeMark(c, i, box.checked ? 2 : 0)) box.checked = false;
+      });
+      cards.append(row);
+    }
+  }
+  hand.showModal();
+  hand.scrollTop = 0;
+  updateCounts();
+}
+
+document.querySelector("#done").addEventListener("click", () => hand.close());
+document.querySelectorAll(".dismiss").forEach(button => {
+  button.addEventListener("click", () => button.closest("dialog").close());
+});
+
+const addPlayer = document.querySelector("#add-player");
+function updateSeats() {
+  const rows = [...seats.children];
+  addPlayer.disabled = rows.length >= 6;
+  rows.forEach((row, i) => {
+    const number = i + 1;
+    row.querySelector("[type=text]").placeholder = `Jugador ${number}`;
+    row.querySelector("button").disabled = rows.length <= 2;
+    const fields = ["Soy el jugador", "Nombre del jugador", "Personaje del jugador", "Total de cartas del jugador", "Quitar al jugador"];
+    row.querySelectorAll("input, select, button").forEach((field, j) => {
+      field.setAttribute("aria-label", fields[j] + " " + number);
+    });
+  });
+}
+
+function addSeat(original) {
+  const row = document.querySelector("#seat").content.firstElementChild.cloneNode(true);
+  const player = roster[original];
+  // Keep the original column index even when a middle seat is removed.
+  if (original !== undefined) row.dataset.original = original;
+  row.querySelector("[type=radio]").checked = player?.me ?? (original === 0);
+  row.querySelector("[type=text]").value = player?.name ?? "";
+  row.querySelector("[type=number]").value = player?.total ?? "";
+  const select = row.querySelector("select");
+  for (const [label] of groups[0].rows) select.add(new Option(label));
+  select.value = player?.character ?? "";
+  row.querySelector("button").addEventListener("click", () => {
+    row.remove();
+    updateSeats();
+  });
+  seats.append(row);
+  updateSeats();
+}
+
+document.querySelector("#manage").addEventListener("click", () => {
+  seats.replaceChildren();
+  columns.forEach((_, c) => addSeat(c));
+  setup.showModal();
+  setup.scrollTop = 0;
+});
+addPlayer.addEventListener("click", () => addSeat());
+
+document.querySelector("#roster-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const rows = [...seats.children];
+  const next = rows.map(row => {
+    const name = row.querySelector("[type=text]");
+    const total = row.querySelector("[type=number]");
+    return {
+      name: name.value.trim() || name.placeholder,
+      me: row.querySelector("[type=radio]").checked,
+      character: row.querySelector("select").value,
+      total: total.value === "" ? null : total.valueAsNumber
+    };
+  });
+  const names = next.map(player => player.name.toLocaleLowerCase("es"));
+  if (new Set(names).size !== names.length) {
+    alert("Usa nombres distintos para distinguir a los jugadores.");
+    return;
+  }
+  const kept = rows.map(row => columns[row.dataset.original]);
+  const removed = columns.filter(col => !kept.includes(col) && col.some(cell => cell.dataset.mark !== "0"));
+  if (removed.length && !confirm("Se borrarán las marcas de las columnas que has quitado. ¿Continuar?")) return;
+  const values = labels.map((_, i) => kept.map(col => col?.[i].dataset.mark ?? "0"));
+  const conflicts = values.filter(row => row.filter(value => value === "2").length > 1);
+  if (conflicts.length) {
+    if (!confirm("Hay cartas con varios ✓ en la misma fila. ¿Convertir esos ✓ en dudas (?) para que puedas asignarlas a un solo jugador?")) return;
+    for (const row of conflicts) {
+      row.forEach((value, i) => { if (value === "2") row[i] = "3"; });
+    }
+  }
+  roster = next;
+  renderGrid(values.flat().join(""));
+  renderTurns();
+  save();
+  setup.close();
+});
 
 form.querySelectorAll("select").forEach((select, index) => {
   select.add(new Option("Selecciona…", "", true, true));
@@ -135,7 +315,7 @@ function renderTurns() {
   summaryList.scrollTop = 0;
   players.replaceChildren();
   document.querySelector("#empty").hidden = turns.length > 0;
-  const names = new Set();
+  const names = new Set(roster.map(player => player.name));
   for (let i = turns.length - 1; i >= 0; i--) {
     const {asker, suspect, weapon, place, giver} = turns[i];
     names.add(asker);
@@ -191,14 +371,12 @@ form.addEventListener("submit", event => {
 });
 
 function fill(state) {
+  roster = Array.isArray(state?.roster) ? state.roster : [];
+  renderGrid(state?.values);
   turns = Array.isArray(state?.turns) ? state.turns : [];
   setEditor();
   renderTurns();
   notes.value = typeof state?.notes === "string" ? state.notes : "";
-  cells.forEach((button, i) => {
-    const value = Number(state?.values?.[i]);
-    mark(button, marks[value] ? value : 0);
-  });
 }
 
 try {

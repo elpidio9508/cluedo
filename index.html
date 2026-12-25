@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#103c34">
   <title>Cluedo · Hoja de detective</title>
   <link rel="icon" href="lupa.svg">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script defer src="app.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <header>
@@ -21,7 +21,15 @@
     </button>
   </header>
   <main>
-    <section id="sheet" aria-label="Hoja de detective"></section>
+    <section id="sheet" aria-label="Hoja de detective">
+      <button id="manage" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>
+        Jugadores y cartas
+        <span aria-hidden="true">›</span>
+      </button>
+      <p id="player-help" hidden>Toca un nombre para marcar sus cartas. Los ✓ cuentan como cartas conocidas.</p>
+      <div id="grid"></div>
+    </section>
     <aside aria-label="Bloc de notas" id="notas">
       <div class="paper">
         <div class="binding" aria-hidden="true"></div>
@@ -44,6 +52,41 @@
     </aside>
   </main>
   <p id="warning" role="alert" hidden>No se puede guardar en este navegador. Si cierras la página perderás los cambios.</p>
+  <dialog id="setup" aria-labelledby="setup-title">
+    <div class="turn-heading">
+      <h2 id="setup-title">Jugadores y cartas</h2>
+      <button class="dismiss" aria-label="Cancelar" autofocus>×</button>
+    </div>
+    <p>Marca «Yo» y escribe el total de cartas de cada jugador en el orden de las columnas. Después, toca un nombre en la tabla para marcar sus cartas.</p>
+    <form id="roster-form" autocomplete="off">
+      <div class="player-row headings" aria-hidden="true"><span>Yo</span><span>Jugador</span><span>Cartas</span></div>
+      <div id="seats"></div>
+      <button type="button" id="add-player">+ Añadir jugador</button>
+      <button type="submit">Guardar jugadores</button>
+    </form>
+  </dialog>
+  <template id="seat">
+    <div class="player-row">
+      <input type="radio" name="me" required>
+      <div>
+        <input type="text" list="players" maxlength="40">
+        <select><option value="">Personaje opcional</option></select>
+      </div>
+      <input type="number" min="0" max="21" inputmode="numeric" placeholder="?">
+      <button type="button" class="remove-player">×</button>
+    </div>
+  </template>
+  <dialog id="hand" aria-labelledby="hand-title">
+    <div class="turn-heading">
+      <div>
+        <h2 id="hand-title"></h2>
+        <span id="hand-count" aria-live="polite"></span>
+      </div>
+      <button class="dismiss" aria-label="Cerrar" autofocus>×</button>
+    </div>
+    <div id="cards"></div>
+    <button id="done">Listo</button>
+  </dialog>
   <dialog id="turns" aria-labelledby="turn-title">
     <div class="turn-heading">
       <h2 id="turn-title">Anotar turno</h2>
@@ -74,7 +117,7 @@
   <dialog id="reset" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <form method="dialog">
       <h2 id="confirm-title">¿Nueva partida?</h2>
-      <p id="confirm-text">Se borrarán todas las marcas, notas y turnos de esta hoja.</p>
+      <p id="confirm-text">Se borrarán los jugadores, las cartas, las marcas, las notas y los turnos de esta hoja.</p>
       <div>
         <button value="cancel" autofocus>Cancelar</button>
         <button value="clear">Borrar y empezar</button>

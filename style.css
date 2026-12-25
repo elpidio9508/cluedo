@@ -61,7 +61,35 @@ svg {
 }
 header svg, thead svg { color: var(--gold) }
 main { display: grid; grid-template-columns: 1.15fr 1fr; align-items: start }
-#sheet { display: grid; gap: 18px }
+#sheet { min-width: 0 }
+#manage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--paper);
+  font-weight: 600;
+  font-size: 15px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid #e8d4a985;
+  border-radius: 10px;
+  background: #ffffff0d;
+  margin-bottom: 12px;
+}
+#manage svg, #manage span { color: var(--gold) }
+#manage span { margin-left: auto; font-size: 24px; line-height: 1 }
+#player-help { font-size: 13px; margin: 0 0 12px; color: #fff3da }
+#grid { display: grid; grid-template-columns: 100%; gap: 18px }
+thead button {
+  width: 100%;
+  padding: 6px 2px;
+  font: 600 14px/1.3 "Segoe UI", system-ui, sans-serif;
+}
+thead button span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+thead button small { font-size: 12px; color: var(--paper); font-weight: 400 }
+thead .mine { background: #346152 }
+thead .excess small { background: #a13426; padding-inline: 3px; border-radius: 4px }
+#hand-count.excess { color: #a13426 }
 table {
   background: var(--paper);
   table-layout: fixed;
@@ -191,16 +219,16 @@ dialog p { margin: 12px 0 24px }
 dialog::backdrop { background: #001713aa }
 #reset div { display: flex; gap: 10px; justify-content: end; flex-wrap: wrap }
 dialog button { padding: 0 12px; border-color: #9c9b8e }
-dialog [value="clear"], #turn-form [type="submit"] { background: var(--ink); color: white; border: 0 }
+dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); color: white; border: 0 }
 #open-turns { background: var(--gold); color: var(--ink); font-weight: 700 }
-#turns { width: min(460px, 94%); max-height: 92dvh; padding: 0 22px 16px; overscroll-behavior: contain }
+#turns, #setup, #hand { width: min(460px, 94%); max-height: 92dvh; padding: 0 22px 16px; overscroll-behavior: contain }
 #turns [hidden] { display: none }
 .turn-heading, .giver-row, .turn-actions { display: flex; gap: 10px; align-items: center }
 .turn-heading { position: sticky; top: 0; justify-content: space-between; background: var(--paper); padding: 12px 0 8px }
-#close-turns { border: 0; font-size: 28px; font-weight: 400 }
+#close-turns, .dismiss, .remove-player { border: 0; font-size: 28px; font-weight: 400 }
 #turn-form label { display: block; font: 600 14px/1.5 "Segoe UI", system-ui, sans-serif; margin-bottom: 10px }
 #turn-form label[for="giver"] { margin-bottom: 0 }
-#turn-form input, #turn-form select {
+#turn-form input, dialog select, .player-row input:not([type=radio]) {
   display: block;
   min-width: 0;
   width: 100%;
@@ -213,6 +241,29 @@ dialog [value="clear"], #turn-form [type="submit"] { background: var(--ink); col
   height: 41px;
   padding-inline: 10px;
 }
+#setup p { font-size: 14px; margin: 0 0 12px }
+.player-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 68px 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.player-row input[type=radio], #cards input { width: 21px; height: 21px; margin: 0; accent-color: var(--ink); cursor: pointer }
+.player-row select { height: 34px; font-size: 14px; padding: 0 5px }
+.headings { font-size: 13px; font-weight: 650 }
+.remove-player { color: #9f382f }
+#roster-form > button, #done { width: 100%; margin-top: 12px }
+#roster-form button:disabled { visibility: hidden }
+#add-player:disabled { display: none }
+#hand-title { font-size: 21px; overflow-wrap: anywhere }
+#hand-count { font-size: 14px }
+#cards h3 { margin: 12px 0 4px; font-size: 15px; color: #745628 }
+#cards label { display: flex; align-items: center; gap: 12px; min-height: 42px; border-bottom: 1px solid var(--line); cursor: pointer; font: 15px "Segoe UI", system-ui, sans-serif }
+#cards label:has(:checked) { background: #e3eddf; font-weight: 600 }
+#done, #roster-form [type="submit"] { position: sticky; bottom: 0; box-shadow: 0 0 0 6px var(--paper), 0 12px var(--paper) }
+#setup .turn-heading, #hand .turn-heading { z-index: 1 }
 .turn-actions { margin-top: 16px }
 #turn-form [type="submit"] { flex: 1; padding-inline: 5px }
 #turns h3 { margin: 20px 0 8px; border-top: 1px solid var(--line); padding-top: 14px; font: bold 20px Georgia, serif }
@@ -249,8 +300,9 @@ dialog [value="clear"], #turn-form [type="submit"] { background: var(--ink); col
   header svg { width: 16px }
   #restart span { display: none }
   #restart svg { display: block; width: 18px }
-  #turns { padding-inline: 16px }
-  #sheet { gap: 14px; scroll-margin-top: 72px }
+  #turns, #setup, #hand { padding-inline: 16px }
+  #sheet { scroll-margin-top: 72px }
+  #grid { gap: 14px }
   td button { height: 39px }
   thead th { height: 40px }
   aside { position: static; scroll-margin-top: 14px }
@@ -269,4 +321,19 @@ dialog [value="clear"], #turn-form [type="submit"] { background: var(--ink); col
 }
 @media (max-width: 340px) {
   h1 img { display: none }
+}
+@media (max-width: 440px), (min-width: 761px) and (max-width: 930px) {
+  #grid:is([data-width="5"], [data-width="6"]) th:first-child { width: 40% }
+  #grid:is([data-width="5"], [data-width="6"]) th div { padding-left: 6px; gap: 4px; font-size: 12px; letter-spacing: 0 }
+  #grid:is([data-width="5"], [data-width="6"]) thead th div { font-size: 11px }
+  thead button { font-size: 12px }
+  thead button small { font-size: 11px }
+  .player-row { grid-template-columns: 23px minmax(0, 1fr) 50px 28px; gap: 5px }
+  .player-row input[type=number] { padding-inline: 4px }
+  #setup-title { font-size: 21px }
+}
+@media (max-width: 365px) {
+  #grid:is([data-width="5"], [data-width="6"]) th svg { display: none }
+  #grid:is([data-width="5"], [data-width="6"]) th div { font-size: 11px }
+  .player-row select { font-size: 12px }
 }
