@@ -65,6 +65,7 @@ let turns = [];
 let editing = null;
 let roster = [];
 let columns = [];
+let ordered = false;
 
 function icon(shape) {
   if (shape.startsWith("#")) {
@@ -82,7 +83,7 @@ function mark(button, value) {
 function save() {
   try {
     const values = labels.map((_, i) => columns.map(col => col[i].dataset.mark).join("")).join("");
-    localStorage.setItem(key, JSON.stringify({values, roster, notes: notes.value, turns}));
+    localStorage.setItem(key, JSON.stringify({values, roster, ordered, notes: notes.value, turns}));
     warning.hidden = true;
   } catch {
     warning.hidden = false;
@@ -94,7 +95,10 @@ function renderGrid(values = "") {
   columns = Array.from({length: width}, () => []);
   grid.replaceChildren();
   grid.dataset.width = width;
-  document.querySelector("#player-help").hidden = !roster.length;
+  const help = document.querySelector("#player-help");
+  help.hidden = !roster.length;
+  help.textContent = ordered ? "Toca una letra para descartar la carta y otra vez para deshacer. Toca un nombre para marcar sus cartas." : "Confirma el orden en «Jugadores, orden y cartas» para activar los descartes automáticos.";
+  document.querySelector("#key").hidden = !ordered;
   for (const group of groups) {
     const table = document.createElement("table");
     table.setAttribute("aria-label", group.name);
@@ -127,7 +131,13 @@ function renderGrid(values = "") {
         const value = Number(values[i * width + c]);
         mark(button, marks[value] ? value : 0);
         button.addEventListener("click", () => {
+          if (button.dataset.auto === "2") {
+            if (confirm(`Se deduce que ${roster[c].name} tiene «${label}». ¿También has visto esta carta y quieres confirmarla?`)) changeMark(c, i, 2);
+            return;
+          }
           let next = (Number(button.dataset.mark) + 1) % marks.length;
+          if (button.dataset.linked && next === 2) next = 0;
+          if (button.querySelector(".link-tag")) next = 1;
           // A tap cycles through annotations. Only an explicit hand edit transfers a card.
           if (next === 2 && roster.length && ownerOf(i) !== -1) next = 3;
           changeMark(c, i, next);
@@ -138,12 +148,11 @@ function renderGrid(values = "") {
     }
     grid.append(table);
   }
-  updateCounts();
 }
 
 function updateCounts() {
   roster.forEach((player, c) => {
-    const known = columns[c].filter(cell => cell.dataset.mark === "2").length;
+    const known = columns[c].filter(cell => cell.dataset.mark === "2" || cell.dataset.auto === "2").length;
     const excess = player.total !== null && known > player.total;
     const count = `${known}/${player.total ?? "?"}`;
     grid.querySelectorAll(`thead th:nth-child(${c + 2}) button`).forEach(button => {
@@ -173,7 +182,7 @@ function changeMark(c, i, value) {
     }
   }
   mark(columns[c][i], value);
-  updateCounts();
+  refreshDeductions();
   save();
   return true;
 }
@@ -203,7 +212,7 @@ function openHand(c) {
   }
   hand.showModal();
   hand.scrollTop = 0;
-  updateCounts();
+  refreshDeductions();
 }
 
 document.querySelector("#done").addEventListener("click", () => hand.close());
@@ -219,7 +228,10 @@ function updateSeats() {
     const number = i + 1;
     row.querySelector("[type=text]").placeholder = `Jugador ${number}`;
     row.querySelector("button").disabled = rows.length <= 2;
-    const fields = ["Soy el jugador", "Nombre del jugador", "Personaje del jugador", "Total de cartas del jugador", "Quitar al jugador"];
+    const order = row.querySelector(".order");
+    order.replaceChildren(...rows.map((_, j) => new Option(j + 1, j)));
+    order.value = i;
+    const fields = ["Soy el jugador", "Nombre del jugador", "Personaje del jugador", "Total de cartas del jugador", "Posición del jugador", "Quitar al jugador"];
     row.querySelectorAll("input, select, button").forEach((field, j) => {
       field.setAttribute("aria-label", fields[j] + " " + number);
     });
@@ -237,6 +249,13 @@ function addSeat(original) {
   const select = row.querySelector("select");
   for (const [label] of groups[0].rows) select.add(new Option(label));
   select.value = player?.character ?? "";
+  row.querySelector(".order").addEventListener("change", event => {
+    const index = Number(event.target.value);
+    const others = [...seats.children].filter(other => other !== row);
+    seats.insertBefore(row, others[index] ?? null);
+    updateSeats();
+    event.target.focus();
+  });
   row.querySelector("button").addEventListener("click", () => {
     row.remove();
     updateSeats();
@@ -267,8 +286,8 @@ document.querySelector("#roster-form").addEventListener("submit", event => {
     };
   });
   const names = next.map(player => player.name.toLocaleLowerCase("es"));
-  if (new Set(names).size !== names.length) {
-    alert("Usa nombres distintos para distinguir a los jugadores.");
+  if (new Set(names).size !== names.length || names.includes("nadie") || next.some((player, i) => names[i] === "yo" && !player.me)) {
+    alert("Usa nombres distintos. «Nadie» se reserva para los turnos sin respuesta y «Yo» para tu jugador.");
     return;
   }
   const kept = rows.map(row => columns[row.dataset.original]);
@@ -282,8 +301,22 @@ document.querySelector("#roster-form").addEventListener("submit", event => {
       row.forEach((value, i) => { if (value === "2") row[i] = "3"; });
     }
   }
+  // Follow the original seat when renaming a player or changing their position.
+  const renames = new Map();
+  rows.forEach((row, i) => {
+    const previous = roster[row.dataset.original];
+    if (previous) renames.set(previous.name.toLocaleLowerCase("es"), next[i].name);
+  });
+  for (const turn of turns) {
+    for (const field of ["asker", "giver"]) {
+      turn[field] = renames.get(turn[field].toLocaleLowerCase("es")) ?? turn[field];
+    }
+  }
   roster = next;
+  ordered = true;
   renderGrid(values.flat().join(""));
+  configureTurnFields();
+  setEditor();
   renderTurns();
   save();
   setup.close();
@@ -294,17 +327,70 @@ form.querySelectorAll("select").forEach((select, index) => {
   for (const [label] of groups[index].rows) select.add(new Option(label));
 });
 
+const originalFields = [form.elements.asker, form.elements.giver];
+function configureTurnFields() {
+  for (const original of originalFields) {
+    const current = form.elements[original.name];
+    if (!ordered) {
+      if (current !== original) current.replaceWith(original);
+      continue;
+    }
+    const select = document.createElement("select");
+    select.name = original.name;
+    if (original.id) select.id = original.id;
+    select.required = true;
+    select.add(new Option("Selecciona…", "", true, true));
+    for (const player of roster) {
+      select.add(new Option(player.name + (player.me ? " (yo)" : ""), player.name));
+    }
+    if (select.name === "giver") select.add(new Option("Nadie"));
+    current.replaceWith(select);
+  }
+  const order = document.querySelector("#turn-order");
+  order.hidden = !ordered;
+  order.textContent = roster.map(p => p.name).join(" → ") + " ↻";
+  document.querySelector("#nobody").hidden = ordered;
+}
+
+function describePasses(clue) {
+  const names = clue.passed.map(c => roster[c].name);
+  if (!names.length) return "Respondió el siguiente jugador.";
+  return (names.length === 1 ? "Pasó " : "Pasaron ") + names.join(" → ") + ".";
+}
+
+function previewOrder() {
+  const preview = document.querySelector("#pass-preview");
+  preview.hidden = true;
+  if (!ordered) return;
+  const asker = form.elements.asker.value;
+  const giver = form.elements.giver;
+  for (const option of giver.options) option.disabled = !!asker && option.value === asker;
+  if (giver.value === asker) giver.value = "";
+  if (!asker || !giver.value) return;
+  const [clue] = responseOrder(roster, [{asker, giver: giver.value}], labels);
+  preview.textContent = describePasses(clue);
+  preview.hidden = false;
+}
+form.addEventListener("change", previewOrder);
+
 function setEditor(index = null) {
   editing = index;
   form.reset();
   if (index !== null) {
     for (const field of form.querySelectorAll("input, select")) {
-      field.value = turns[index][field.name];
+      let value = turns[index][field.name];
+      if (ordered && (field.name === "asker" || field.name === "giver")) {
+        const key = value.toLocaleLowerCase("es");
+        const match = roster.find(p => key === "yo" ? p.me : p.name.toLocaleLowerCase("es") === key);
+        value = match?.name ?? (key === "nadie" ? "Nadie" : "");
+      }
+      field.value = value;
     }
   }
   document.querySelector("#turn-title").textContent = index === null ? "Anotar turno" : "Editar turno";
   form.querySelector("[type=submit]").textContent = index === null ? "Guardar turno" : "Guardar cambios";
   cancelEdit.hidden = index === null;
+  previewOrder();
   turnDialog.scrollTop = 0;
 }
 
@@ -349,6 +435,82 @@ function renderTurns() {
     list.append(item);
   }
   for (const name of names) players.append(new Option(name));
+  refreshDeductions();
+}
+
+function clueTag(letter) {
+  const tag = document.createElement("b");
+  tag.className = "link-tag";
+  tag.dataset.tone = letter.charCodeAt(letter.length - 1) % 4;
+  tag.textContent = letter;
+  return tag;
+}
+
+// Only data-mark is saved. Every automatic mark is rebuilt from the raw evidence.
+function refreshDeductions() {
+  const manual = columns.map(col => col.map(cell => Number(cell.dataset.mark)));
+  const {matrix, clues, error} = ordered
+    ? deducir(roster, turns, labels, manual)
+    : {matrix: manual, clues: [], error: ""};
+  const issues = clues.filter(clue => clue.issue).map(clue => clue.letter);
+  const message = error ? error + " Deducciones en pausa." :
+    issues.length ? `Revisa los turnos sin aplicar (${issues.join(", ")}) en + Turno.` : "";
+  for (const selector of ["#logic-status", "#turn-error"]) {
+    const status = document.querySelector(selector);
+    status.hidden = !message;
+    status.textContent = message;
+  }
+  const links = columns.map(col => col.map(() => []));
+  for (const col of columns) for (const cell of col) delete cell.dataset.linked;
+  clues.forEach((clue, index) => {
+    const row = list.children[turns.length - 1 - index];
+    const note = summaryList.children[turns.length - 1 - index];
+    for (const item of [row, note]) {
+      item.querySelector(".link-tag")?.remove();
+      item.prepend(clueTag(clue.letter));
+    }
+    let detail = row.querySelector(".pass-detail");
+    if (!detail) {
+      detail = document.createElement("p");
+      detail.className = "pass-detail";
+      row.querySelector("button").before(detail);
+    }
+    detail.textContent = clue.issue || describePasses(clue);
+    if (clue.issue || clue.giver === -1) return;
+    for (const i of clue.cards) columns[clue.giver][i].dataset.linked = "true";
+    if (error) return;
+    for (const i of clue.remaining) links[clue.giver][i].push(clue.letter);
+    if (clue.remaining.length) {
+      detail.textContent += " Posibles cartas de " + roster[clue.giver].name + " · " +
+        clue.remaining.map(i => labels[i]).join(", ");
+    }
+  });
+  columns.forEach((col, c) => col.forEach((cell, i) => {
+    const value = manual[c][i];
+    const auto = !error && matrix[c][i] !== value ? matrix[c][i] : 0;
+    const letters = links[c][i];
+    delete cell.dataset.auto;
+    cell.removeAttribute("title");
+    mark(cell, value);
+    if (auto) {
+      cell.dataset.auto = auto;
+      cell.textContent = marks[auto];
+      cell.title = cell.dataset.label + (auto === 2 ? ", deducida" : ", descartada automáticamente");
+    } else if (letters.length) {
+      const badge = clueTag(letters[0]);
+      if (letters.length > 1) badge.textContent = letters.join("·").length <= 3 ? letters.join("·") : letters[0] + "+";
+      cell.append(badge);
+      cell.title = cell.dataset.label + ", posible en " + letters.join(", ");
+    }
+    if (cell.title) cell.setAttribute("aria-label", cell.title);
+    if (hand.open && Number(hand.dataset.column) === c) {
+      const box = hand.querySelectorAll("input")[i];
+      box.checked = value === 2 || auto === 2;
+      box.disabled = auto === 2;
+      box.closest("label").dataset.hint = auto === 2 ? "Deducida" : auto === 1 ? "Descartada" : letters.join(" · ");
+    }
+  }));
+  updateCounts();
 }
 
 document.querySelector("#open-turns").addEventListener("click", () => turnDialog.showModal());
@@ -372,8 +534,10 @@ form.addEventListener("submit", event => {
 
 function fill(state) {
   roster = Array.isArray(state?.roster) ? state.roster : [];
+  ordered = roster.length > 0 && state?.ordered === true;
   renderGrid(state?.values);
   turns = Array.isArray(state?.turns) ? state.turns : [];
+  configureTurnFields();
   setEditor();
   renderTurns();
   notes.value = typeof state?.notes === "string" ? state.notes : "";

@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#103c34">
   <title>Cluedo · Hoja de detective</title>
   <link rel="icon" href="lupa.svg">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script defer src="app.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="deducciones.js?v=5"></script>
+  <script defer src="app.js?v=5"></script>
 </head>
 <body>
   <header>
@@ -24,10 +25,12 @@
     <section id="sheet" aria-label="Hoja de detective">
       <button id="manage" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>
-        Jugadores y cartas
+        Jugadores, orden y cartas
         <span aria-hidden="true">›</span>
       </button>
-      <p id="player-help" hidden>Toca un nombre para marcar sus cartas. Los ✓ cuentan como cartas conocidas.</p>
+      <p id="player-help" hidden></p>
+      <div id="logic-status" role="status" hidden></div>
+      <div id="key" hidden><span><b class="link-tag">A</b> Posible carta</span><span><b class="auto-no">×</b> Descartada</span><span><b class="auto-yes">✓</b> Deducida</span></div>
       <div id="grid"></div>
     </section>
     <aside aria-label="Bloc de notas" id="notas">
@@ -57,9 +60,10 @@
       <h2 id="setup-title">Jugadores y cartas</h2>
       <button class="dismiss" aria-label="Cancelar" autofocus>×</button>
     </div>
-    <p>Marca «Yo» y escribe el total de cartas de cada jugador en el orden de las columnas. Después, toca un nombre en la tabla para marcar sus cartas.</p>
+    <p>Marca «Yo» y coloca a los jugadores en el orden en que responden. Cambia el número para moverlos. Después del último vuelve el primero.</p>
+    <p>Al guardar, se recalculan todos los turnos con este orden.</p>
     <form id="roster-form" autocomplete="off">
-      <div class="player-row headings" aria-hidden="true"><span>Yo</span><span>Jugador</span><span>Cartas</span></div>
+      <div class="player-row headings" aria-hidden="true"><span>Yo</span><span>Jugador</span><span>Cartas</span><span>Orden</span></div>
       <div id="seats"></div>
       <button type="button" id="add-player">+ Añadir jugador</button>
       <button type="submit">Guardar jugadores</button>
@@ -73,7 +77,7 @@
         <select><option value="">Personaje opcional</option></select>
       </div>
       <input type="number" min="0" max="21" inputmode="numeric" placeholder="?">
-      <button type="button" class="remove-player">×</button>
+      <div class="position"><select class="order"></select><button type="button" class="remove-player">×</button></div>
     </div>
   </template>
   <dialog id="hand" aria-labelledby="hand-title">
@@ -94,6 +98,7 @@
     </div>
     <form id="turn-form" autocomplete="off">
       <datalist id="players"></datalist>
+      <p id="turn-order" hidden></p>
       <label>¿Quién pidió?
         <input name="asker" list="players" placeholder="Nombre" required pattern=".*\S.*" maxlength="40">
       </label>
@@ -105,11 +110,13 @@
         <input id="giver" name="giver" list="players" placeholder="Nombre" required pattern=".*\S.*" maxlength="40">
         <button type="button" id="nobody">Nadie</button>
       </div>
+      <p id="pass-preview" aria-live="polite" hidden></p>
       <div class="turn-actions">
         <button type="button" id="cancel-edit" hidden>Cancelar</button>
         <button type="submit">Guardar turno</button>
       </div>
     </form>
+    <p id="turn-error" role="status" hidden></p>
     <h3>Historial de turnos</h3>
     <p id="empty">Todavía no hay turnos anotados.</p>
     <ol id="history" reversed aria-live="polite"></ol>

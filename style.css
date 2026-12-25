@@ -79,6 +79,31 @@ main { display: grid; grid-template-columns: 1.15fr 1fr; align-items: start }
 #manage svg, #manage span { color: var(--gold) }
 #manage span { margin-left: auto; font-size: 24px; line-height: 1 }
 #player-help { font-size: 13px; margin: 0 0 12px; color: #fff3da }
+#key:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; font-size: 12px }
+#key span { display: inline-flex; align-items: center; gap: 4px }
+.link-tag, .auto-no, .auto-yes {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  background: #ffe4ab;
+  color: #743e0c;
+  border-radius: 6px;
+  padding: 2px 3px;
+  min-width: 22px;
+  height: 22px;
+  font: bold 13px/1 "Segoe UI", sans-serif;
+}
+.link-tag[data-tone="2"] { background: #dae8ff; color: #28497f }
+.link-tag[data-tone="3"] { background: #eddef8; color: #643779 }
+.link-tag[data-tone="0"] { background: #d3eee3; color: #18523b }
+td button:has(.link-tag) { font-size: 12px }
+td .link-tag { font-size: 12px; padding-inline: 1px }
+#history .link-tag, #turn-summary .link-tag { margin-right: 6px }
+.auto-no, td button[data-auto="1"] { background: #f5f0e5; color: #897362; font: 600 18px/1 Arial, sans-serif }
+.auto-yes, td button[data-auto="2"] { background: #dfefe6; color: #216853; font: bold 18px/1 Arial, sans-serif; text-decoration: underline dashed; text-underline-offset: 3px }
+#logic-status, #turns #turn-error { margin: 10px 0; padding: 10px; font-size: 14px; color: #802c1a; background: #ffe8d7; border-radius: 8px; overflow-wrap: anywhere }
+#turns #turn-order, #turns #pass-preview, #turns .pass-detail { color: #476254; font-size: 14px; overflow-wrap: anywhere; margin: 6px 0 12px }
+#turns #turn-order { background: #ebe8d8; padding: 10px; border-radius: 8px; font-weight: 600 }
 #grid { display: grid; grid-template-columns: 100%; gap: 18px }
 thead button {
   width: 100%;
@@ -244,7 +269,7 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
 #setup p { font-size: 14px; margin: 0 0 12px }
 .player-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 68px 34px;
+  grid-template-columns: 28px minmax(0, 1fr) 68px 56px;
   align-items: center;
   gap: 8px;
   padding: 7px 0;
@@ -254,6 +279,8 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
 .player-row select { height: 34px; font-size: 14px; padding: 0 5px }
 .headings { font-size: 13px; font-weight: 650 }
 .remove-player { color: #9f382f }
+.position { text-align: center }
+.position .order { height: 40px; padding-inline: 3px; font-size: 16px }
 #roster-form > button, #done { width: 100%; margin-top: 12px }
 #roster-form button:disabled { visibility: hidden }
 #add-player:disabled { display: none }
@@ -262,6 +289,7 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
 #cards h3 { margin: 12px 0 4px; font-size: 15px; color: #745628 }
 #cards label { display: flex; align-items: center; gap: 12px; min-height: 42px; border-bottom: 1px solid var(--line); cursor: pointer; font: 15px "Segoe UI", system-ui, sans-serif }
 #cards label:has(:checked) { background: #e3eddf; font-weight: 600 }
+#cards label::after { content: attr(data-hint); font-size: 12px; color: #5a635b; margin-left: auto; overflow-wrap: anywhere; max-width: 35% }
 #done, #roster-form [type="submit"] { position: sticky; bottom: 0; box-shadow: 0 0 0 6px var(--paper), 0 12px var(--paper) }
 #setup .turn-heading, #hand .turn-heading { z-index: 1 }
 .turn-actions { margin-top: 16px }
@@ -328,7 +356,7 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
   #grid:is([data-width="5"], [data-width="6"]) thead th div { font-size: 11px }
   thead button { font-size: 12px }
   thead button small { font-size: 11px }
-  .player-row { grid-template-columns: 23px minmax(0, 1fr) 50px 28px; gap: 5px }
+  .player-row { grid-template-columns: 23px minmax(0, 1fr) 46px 46px; gap: 5px }
   .player-row input[type=number] { padding-inline: 4px }
   #setup-title { font-size: 21px }
 }
@@ -336,4 +364,5 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
   #grid:is([data-width="5"], [data-width="6"]) th svg { display: none }
   #grid:is([data-width="5"], [data-width="6"]) th div { font-size: 11px }
   .player-row select { font-size: 12px }
+  #key:not([hidden]) { gap: 5px; font-size: 11px }
 }
