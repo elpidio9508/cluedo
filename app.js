@@ -328,41 +328,52 @@ document.querySelector("#roster-form").addEventListener("submit", event => {
   roster = next;
   ordered = true;
   renderGrid(values.flat().join(""));
-  configureTurnFields();
   setEditor();
   renderTurns();
   save();
   setup.close();
 });
 
-form.querySelectorAll("select").forEach((select, index) => {
+["suspect", "weapon", "place"].forEach((name, index) => {
+  const select = form.elements[name];
   select.add(new Option("Selecciona…", "", true, true));
   for (const [label] of groups[index].rows) select.add(new Option(label));
 });
 
-const originalFields = [form.elements.asker, form.elements.giver];
+const playerFields = [form.elements.asker, form.elements.giver];
 function configureTurnFields() {
-  for (const original of originalFields) {
-    const current = form.elements[original.name];
-    if (!ordered) {
-      if (current !== original) current.replaceWith(original);
-      continue;
+  const choices = new Map(roster.map(p => [p.name.toLocaleLowerCase("es"), p]));
+  if (!roster.length) choices.set("yo", {name: "Yo"});
+  if (!ordered) {
+    for (const {asker, giver} of turns) {
+      for (const name of [asker, giver]) {
+        const key = name.trim().toLocaleLowerCase("es");
+        if (key && key !== "nadie" && !choices.has(key) && !(key === "yo" && roster.length)) {
+          choices.set(key, {name: name.trim()});
+        }
+      }
     }
-    const select = document.createElement("select");
-    select.name = original.name;
-    if (original.id) select.id = original.id;
-    select.required = true;
-    select.add(new Option("Selecciona…", "", true, true));
-    for (const player of roster) {
+  }
+  for (const select of playerFields) {
+    select.replaceChildren(new Option("Selecciona…", "", true, true));
+    for (const player of choices.values()) {
       select.add(new Option(player.name + (selfLabel(player) ? " (yo)" : ""), player.name));
     }
     if (select.name === "giver") select.add(new Option("Nadie"));
-    current.replaceWith(select);
+    if (!roster.length) {
+      const other = new Option("Añadir nombre…");
+      other.dataset.other = "true";
+      select.add(other);
+    }
   }
   const order = document.querySelector("#turn-order");
   order.hidden = !ordered;
   order.textContent = roster.map(p => p.name).join(" → ") + " ↻";
-  document.querySelector("#nobody").hidden = ordered;
+}
+
+function playerValue(select) {
+  const input = document.querySelector("#new-" + select.name);
+  return input.disabled ? select.value : input.value.trim();
 }
 
 function describePasses(clue) {
@@ -374,28 +385,37 @@ function describePasses(clue) {
 function previewOrder() {
   const preview = document.querySelector("#pass-preview");
   preview.hidden = true;
-  if (!ordered) return;
-  const asker = form.elements.asker.value;
+  for (const select of playerFields) {
+    const input = document.querySelector("#new-" + select.name);
+    input.disabled = input.hidden = !select.selectedOptions[0]?.dataset.other;
+    input.setCustomValidity("");
+    select.setCustomValidity("");
+  }
+  const asker = playerValue(form.elements.asker).toLocaleLowerCase("es");
   const giver = form.elements.giver;
-  for (const option of giver.options) option.disabled = !!asker && option.value === asker;
-  if (giver.value === asker) giver.value = "";
-  if (!asker || !giver.value) return;
+  for (const option of giver.options) {
+    option.disabled = !!asker && !option.dataset.other && option.value.toLocaleLowerCase("es") === asker;
+  }
+  if (giver.selectedOptions[0]?.disabled) giver.value = "";
+  if (!ordered || !asker || !giver.value) return;
   const [clue] = responseOrder(roster, [{asker, giver: giver.value}], labels);
   preview.textContent = describePasses(clue);
   preview.hidden = false;
 }
+form.addEventListener("input", previewOrder);
 form.addEventListener("change", previewOrder);
 
 function setEditor(index = null) {
   editing = index;
   form.reset();
+  configureTurnFields();
   if (index !== null) {
-    for (const field of form.querySelectorAll("input, select")) {
+    for (const field of form.querySelectorAll("select")) {
       let value = turns[index][field.name];
-      if (ordered && (field.name === "asker" || field.name === "giver")) {
-        const key = value.toLocaleLowerCase("es");
-        const match = roster.find(p => key === "yo" ? p.me : p.name.toLocaleLowerCase("es") === key);
-        value = match?.name ?? (key === "nadie" ? "Nadie" : "");
+      if (playerFields.includes(field)) {
+        const key = value.trim().toLocaleLowerCase("es");
+        const match = [...field.options].find(option => option.value.toLocaleLowerCase("es") === key);
+        value = match?.value ?? (key === "yo" ? roster.find(p => p.me)?.name : "") ?? "";
       }
       field.value = value;
     }
@@ -528,15 +548,28 @@ function refreshDeductions() {
 
 document.querySelector("#open-turns").addEventListener("click", () => turnDialog.showModal());
 document.querySelector("#close-turns").addEventListener("click", () => turnDialog.close());
-document.querySelector("#nobody").addEventListener("click", () => {
-  form.elements.giver.value = "Nadie";
-});
 cancelEdit.addEventListener("click", () => setEditor());
 form.addEventListener("submit", event => {
   event.preventDefault();
   const turn = Object.fromEntries(new FormData(form));
-  turn.asker = turn.asker.trim();
-  turn.giver = turn.giver.trim();
+  for (const select of playerFields) {
+    const name = playerValue(select);
+    const key = name.toLocaleLowerCase("es");
+    const input = document.querySelector("#new-" + select.name);
+    if (!input.disabled && key === "nadie") {
+      input.setCustomValidity("Elige «Nadie» en la lista si no hubo respuesta.");
+      input.reportValidity();
+      return;
+    }
+    const existing = [...select.options].find(option => !option.dataset.other && option.value.toLocaleLowerCase("es") === key);
+    turn[select.name] = existing?.value ?? name;
+  }
+  if (turn.asker.toLocaleLowerCase("es") === turn.giver.toLocaleLowerCase("es")) {
+    const giver = document.querySelector("#new-giver");
+    giver.setCustomValidity("Elige una persona distinta de quien preguntó.");
+    giver.reportValidity();
+    return;
+  }
   if (editing === null) turns.push(turn);
   else turns[editing] = turn;
   save();
@@ -556,7 +589,6 @@ function fill(state) {
   ordered = roster.length > 0 && state?.ordered === true;
   renderGrid(state?.values);
   turns = Array.isArray(state?.turns) ? state.turns : [];
-  configureTurnFields();
   setEditor();
   renderTurns();
   notes.value = typeof state?.notes === "string" ? state.notes : "";

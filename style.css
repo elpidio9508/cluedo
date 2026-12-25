@@ -247,12 +247,12 @@ dialog button { padding: 0 12px; border-color: #9c9b8e }
 dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); color: white; border: 0 }
 #open-turns { background: var(--gold); color: var(--ink); font-weight: 700 }
 #turns, #setup, #hand { width: min(460px, 94%); max-height: 92dvh; padding: 0 22px 16px; overscroll-behavior: contain }
-#turns [hidden] { display: none }
-.turn-heading, .giver-row, .turn-actions { display: flex; gap: 10px; align-items: center }
+#turns [hidden], #turn-form [hidden] { display: none }
+.turn-heading, .turn-actions { display: flex; gap: 10px; align-items: center }
 .turn-heading { position: sticky; top: 0; justify-content: space-between; background: var(--paper); padding: 12px 0 8px }
 #close-turns, .dismiss, .remove-player { border: 0; font-size: 28px; font-weight: 400 }
 #turn-form label { display: block; font: 600 14px/1.5 "Segoe UI", system-ui, sans-serif; margin-bottom: 10px }
-#turn-form label[for="giver"] { margin-bottom: 0 }
+#turn-form input { margin-bottom: 10px }
 #turn-form input, dialog select, .player-row input:not([type=radio]) {
   display: block;
   min-width: 0;

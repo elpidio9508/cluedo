@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#103c34">
   <title>Cluedo · Hoja de detective</title>
   <link rel="icon" href="lupa.svg">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=7">
   <script defer src="deducciones.js?v=5"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="app.js?v=7"></script>
 </head>
 <body>
   <header>
@@ -99,17 +99,13 @@
     <form id="turn-form" autocomplete="off">
       <datalist id="players"></datalist>
       <p id="turn-order" hidden></p>
-      <label>¿Quién pidió?
-        <input name="asker" list="players" placeholder="Nombre" required pattern=".*\S.*" maxlength="40">
-      </label>
+      <label>¿Quién pidió?<select name="asker" required></select></label>
+      <input id="new-asker" aria-label="Nombre de quien pidió" placeholder="Nombre de quien pidió" maxlength="40" pattern=".*\S.*" required hidden disabled>
       <label>Sospechoso<select name="suspect" required></select></label>
       <label>Arma<select name="weapon" required></select></label>
       <label>Lugar<select name="place" required></select></label>
-      <label for="giver">¿Quién dio carta?</label>
-      <div class="giver-row">
-        <input id="giver" name="giver" list="players" placeholder="Nombre" required pattern=".*\S.*" maxlength="40">
-        <button type="button" id="nobody">Nadie</button>
-      </div>
+      <label>¿Quién dio carta?<select id="giver" name="giver" required></select></label>
+      <input id="new-giver" aria-label="Nombre de quien dio carta" placeholder="Nombre de quien dio carta" maxlength="40" pattern=".*\S.*" required hidden disabled>
       <p id="pass-preview" aria-live="polite" hidden></p>
       <div class="turn-actions">
         <button type="button" id="cancel-edit" hidden>Cancelar</button>
