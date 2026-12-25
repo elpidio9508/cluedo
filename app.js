@@ -488,11 +488,21 @@ function previewOrder() {
 form.addEventListener("input", previewOrder);
 form.addEventListener("change", previewOrder);
 
+function nextAsker() {
+  if (!ordered) return "";
+  if (!turns.length) return roster[0].name;
+  const last = turns.at(-1).asker.trim().toLocaleLowerCase("es");
+  const index = roster.findIndex(player => last === "yo" ? player.me : player.name.toLocaleLowerCase("es") === last);
+  return index < 0 ? "" : roster[(index + 1) % roster.length].name;
+}
+
 function setEditor(index = null) {
   editing = index;
   form.reset();
   configureTurnFields();
-  if (index !== null) {
+  if (index === null) {
+    form.elements.asker.value = nextAsker();
+  } else {
     for (const field of form.querySelectorAll("select")) {
       let value = turns[index][field.name];
       if (playerFields.includes(field)) {
@@ -544,8 +554,11 @@ function renderTurns() {
     remove.textContent = "Borrar";
     remove.addEventListener("click", () => {
       if (!confirm(`¿Borrar el turno ${i + 1} de ${asker}?`)) return;
+      const refreshDefault = ordered && editing === null && i === turns.length - 1 &&
+        form.elements.asker.value === nextAsker() && !form.elements.giver.value &&
+        cardFields.every(name => !form.elements[name].value);
       turns.splice(i, 1);
-      if (editing === i) setEditor();
+      if (editing === i || refreshDefault) setEditor();
       else if (editing !== null && editing > i) editing--;
       renderTurns();
       save();
