@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 180" fill="#665235" stroke="#665235" stroke-linejoin="round">
+  <defs>
+    <pattern id="roof" patternUnits="userSpaceOnUse" width="4" height="4">
+      <path d="M0 4 4 0M0 1h4" stroke-width=".8"/>
+    </pattern>
+    <pattern id="shade" patternUnits="userSpaceOnUse" width="3" height="3">
+      <path d="M0 3 3 0" stroke-width=".65"/>
+    </pattern>
+    <g id="window">
+      <path d="M-1 0h14v22H-1ZM-3 23h18M-2-2h16" fill="none"/>
+      <path d="M1 2h4v8H1zm6 0h4v8H7zM1 12h4v8H1zm6 0h4v8H7z"/>
+    </g>
+    <g id="tower">
+      <path d="M0 80h64v77H0Z" fill="none" stroke-width="2"/>
+      <path d="M0 81h9v75H0zm54 0h9v75h-9zM0 84h64v7H0zm0 32h64v5H0Z" fill="url(#shade)"/>
+      <path d="M-4 78 7 42h50l11 36ZM5 42l27-19 27 19Z" fill="url(#roof)" stroke-width="2"/>
+      <path d="M-4 80h72M0 115h64M2 32 32 15l30 17M32 15V1M29 5l3-4 3 4" fill="none"/>
+      <path d="M5 42V31l27-15 26 15v11m-49 0V30m47 12V30M2 38h60"/>
+      <path d="M18 77V55l14-10 14 10v22Z" fill="#fff9ed"/>
+      <use xlink:href="#window" x="26" y="54"/>
+      <use xlink:href="#window" x="13" y="88"/>
+      <use xlink:href="#window" x="39" y="88"/>
+      <use xlink:href="#window" x="13" y="126"/>
+      <use xlink:href="#window" x="39" y="126"/>
+    </g>
+    <g id="wing">
+      <path d="M0 85h48v73H0zm8 29h40M1 88h47" fill="none"/>
+      <path d="M-6 85 5 54h43v31ZM0 89h48v6H0zM9 54V28h10v26zM7 28v-5h14v5Z" fill="url(#roof)"/>
+      <use xlink:href="#window" x="9" y="92"/>
+      <use xlink:href="#window" x="30" y="92"/>
+      <use xlink:href="#window" x="9" y="126"/>
+      <use xlink:href="#window" x="30" y="126"/>
+    </g>
+    <g id="tree">
+      <path fill="url(#shade)" d="M10 133Q-8 120 8 103 0 84 19 80 7 56 26 47 28 24 37 22 48 32 44 49 64 58 51 80 76 90 61 108 75 119 56 136L33 143Z"/>
+      <path d="m31 159 3-44-13-31 13 24 2-59 2 50 11-27-11 38 1 11 19-17-19 24 2 31Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#tree" x="2"/><use xlink:href="#tree" x="326"/>
+  <use xlink:href="#wing" x="45"/><use xlink:href="#wing" transform="translate(355) scale(-1 1)"/>
+  <use xlink:href="#tower" x="93"/><use xlink:href="#tower" x="243"/>
+  <path d="M157 79V44h86v35ZM158 80h84v6h-84zm10-36V22h8v22zm56 0V22h8v22Z" fill="url(#roof)"/>
+  <path d="M150 80l50-35 50 35Zm9-3 41-28 41 28Z" fill="#fff9ed" stroke-width="2"/>
+  <circle cx="200" cy="65" r="7" fill="none" stroke-width="2"/>
+  <path d="M200 58v13m-7-6h14M156 115h88v5h-88zm-3 42h94m-97 4h100m-103 4h106" fill="none" stroke-width="2"/>
+  <use xlink:href="#window" x="168" y="88"/><use xlink:href="#window" x="194" y="88"/><use xlink:href="#window" x="220" y="88"/>
+  <path d="M163 120h6v36h-6zm68 0h6v36h-6zm-50 0h6v36h-6zm32 0h6v36h-6z" fill="url(#shade)"/>
+  <path d="M191 155v-21a9 9 0 0 1 18 0v21Z"/>
+  <path d="M12 161q-4-16 17-11 9-21 22-7 12-11 21 5 8-7 17 2 19-18 25 3l28 6zm246 0q1-18 26-9 12-13 25 0 4-23 23-9 7-11 17 0 24-10 23 10l17 7Z" fill="url(#roof)"/>
+  <path d="M3 161h390M24 165h98m-67 4h103m109-4h97m-115 4h79M155 175l27-9m36 0 26 9M65 11q6 0 9 5 4-6 10-6m-61 8q6 0 9 5 4-6 10-6m238-8q6 0 9 5 4-6 10-6" fill="none"/>
+</svg>

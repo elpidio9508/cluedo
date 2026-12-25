@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103c34">
+  <title>Cluedo · Hoja de detective</title>
+  <link rel="icon" href="lupa.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="lupa.svg" width="48" height="48" alt="">Cluedo</h1>
+    <span class="divider" aria-hidden="true"></span>
+    <a class="shortcut" href="#notas">Notas</a>
+    <button id="restart">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.6 7"/></svg>
+      Nueva partida
+    </button>
+  </header>
+  <main>
+    <section id="sheet" aria-label="Hoja de detective"></section>
+    <aside aria-label="Bloc de notas" id="notas">
+      <div class="paper">
+        <div class="binding" aria-hidden="true"></div>
+        <label for="notes">Notas
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 5.3-1.6L21 6.7a2 2 0 0 0 0-2.8L20 3a2 2 0 0 0-2.8 0L4.5 15.7 3 21Zm12-15.8 3.8 3.9m-14.3 6.6 3.8 3.7"/></svg>
+        </label>
+        <textarea id="notes" placeholder="Escribe aquí tus pistas…" spellcheck="false"></textarea>
+      </div>
+      <div class="hint">
+        <span>Toca una casilla para marcar</span>
+        <span class="sequence" aria-label="Cruz, visto bueno, duda o en blanco">
+          <b class="cross">×</b> › <b class="check">✓</b> › <b class="maybe">?</b> › <b class="blank"></b>
+        </span>
+      </div>
+      <a class="back" href="#sheet">↑ Volver a la tabla</a>
+    </aside>
+  </main>
+  <p id="warning" role="alert" hidden>No se puede guardar en este navegador. Si cierras la página perderás los cambios.</p>
+  <dialog aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <h2 id="confirm-title">¿Nueva partida?</h2>
+      <p id="confirm-text">Se borrarán todas las marcas y notas de esta hoja.</p>
+      <div>
+        <button value="cancel" autofocus>Cancelar</button>
+        <button value="clear">Borrar y empezar</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
