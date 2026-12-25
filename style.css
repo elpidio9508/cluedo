@@ -138,7 +138,7 @@ aside { position: sticky; top: 16px; padding-top: 12px }
   height: 36px;
   background: url(anilla.svg) repeat-x left / 8.33333% 100%;
 }
-label { margin: 39px 0 10px var(--margin); font-size: 32px; font-weight: bold; letter-spacing: -1px }
+.paper label { margin: 39px 0 10px var(--margin); font-size: 32px; font-weight: bold; letter-spacing: -1px }
 label svg { width: 23px; height: 23px; color: #927441; margin-left: 3px }
 textarea {
   background: repeating-linear-gradient(transparent 0 31px, #a4b9b49c 31px 32px) local;
@@ -169,13 +169,45 @@ textarea::placeholder { color: #77776d; font-style: italic; opacity: 1 }
 dialog { padding: 26px; border-radius: 14px; border: none; background: var(--paper); color: var(--ink); width: min(390px, 94%) }
 dialog p { margin: 12px 0 24px }
 dialog::backdrop { background: #001713aa }
-dialog div { display: flex; gap: 10px; justify-content: end; flex-wrap: wrap }
+#reset div { display: flex; gap: 10px; justify-content: end; flex-wrap: wrap }
 dialog button { padding: 0 12px; border-color: #9c9b8e }
-dialog [value="clear"] { background: var(--ink); color: white; border: 0 }
+dialog [value="clear"], #turn-form [type="submit"] { background: var(--ink); color: white; border: 0 }
+#open-turns { background: var(--gold); color: var(--ink); font-weight: 700 }
+#turns { width: min(460px, 94%); max-height: 92dvh; padding: 0 22px 16px; overscroll-behavior: contain }
+#turns [hidden] { display: none }
+.turn-heading, .giver-row, .turn-actions { display: flex; gap: 10px; align-items: center }
+.turn-heading { position: sticky; top: 0; justify-content: space-between; background: var(--paper); padding: 12px 0 8px }
+#close-turns { border: 0; font-size: 28px; font-weight: 400 }
+#turn-form label { display: block; font: 600 14px/1.5 "Segoe UI", system-ui, sans-serif; margin-bottom: 10px }
+#turn-form label[for="giver"] { margin-bottom: 0 }
+#turn-form input, #turn-form select {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  margin-top: 3px;
+  border-radius: 7px;
+  border: 1px solid #b2b4a9;
+  font: 16px "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background-color: white;
+  height: 41px;
+  padding-inline: 10px;
+}
+.turn-actions { margin-top: 16px }
+#turn-form [type="submit"] { flex: 1; padding-inline: 5px }
+#turns h3 { margin: 20px 0 8px; border-top: 1px solid var(--line); padding-top: 14px; font: bold 20px Georgia, serif }
+#turns p { margin: 4px 0; font-size: 15px }
+#empty { color: #53655c }
+#history { margin: 0; padding-left: 26px; overflow-wrap: anywhere }
+#history li { padding: 10px 0 }
+#history li + li { border-top: 1px solid var(--line) }
+#history button { padding: 0 15px 0 0; height: 36px; border: 0; text-decoration: underline }
+#history button:last-child { color: #9f382f }
 #warning { background: #fff3da; color: #792d24; padding: 12px; position: fixed; bottom: 0; inset-inline: 0; margin: 0 }
 @media (hover: hover) {
   td button:hover { background: #dec48755 }
   header button:hover { background: #fff2 }
+  #open-turns:hover { background: #f7daa1 }
   dialog button:hover { opacity: .8 }
 }
 @media (max-width: 930px) {
@@ -195,6 +227,9 @@ dialog [value="clear"] { background: var(--ink); color: white; border: 0 }
   .shortcut { display: inline-flex }
   header button, .shortcut { font-size: 13px; padding: 0 10px; gap: 5px; height: 38px }
   header svg { width: 16px }
+  #restart span { display: none }
+  #restart svg { display: block; width: 18px }
+  #turns { padding-inline: 16px }
   #sheet { gap: 14px; scroll-margin-top: 72px }
   td button { height: 39px }
   thead th { height: 40px }
@@ -205,7 +240,6 @@ dialog [value="clear"] { background: var(--ink); color: white; border: 0 }
   .sequence { gap: 5px }
 }
 @media (max-width: 379px) {
-  header svg { display: none }
   header { gap: 6px }
   h1 { font-size: 29px }
   header button, .shortcut { padding: 0 7px }

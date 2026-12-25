@@ -49,7 +49,14 @@ const descriptions = ["en blanco", "cruz", "visto bueno", "duda"];
 const notes = document.querySelector("#notes");
 const sheet = document.querySelector("#sheet");
 const warning = document.querySelector("#warning");
-const dialog = document.querySelector("dialog");
+const dialog = document.querySelector("#reset");
+const turnDialog = document.querySelector("#turns");
+const form = document.querySelector("#turn-form");
+const list = document.querySelector("#history");
+const players = document.querySelector("#players");
+const cancelEdit = document.querySelector("#cancel-edit");
+let turns = [];
+let editing = null;
 const cells = [];
 
 function icon(shape) {
@@ -68,7 +75,7 @@ function mark(button, value) {
 function save() {
   try {
     const values = cells.map(button => button.dataset.mark).join("");
-    localStorage.setItem(key, JSON.stringify({values, notes: notes.value}));
+    localStorage.setItem(key, JSON.stringify({values, notes: notes.value, turns}));
     warning.hidden = true;
   } catch {
     warning.hidden = false;
@@ -100,7 +107,83 @@ for (const group of groups) {
   sheet.append(table);
 }
 
+form.querySelectorAll("select").forEach((select, index) => {
+  select.add(new Option("Selecciona…", "", true, true));
+  for (const [label] of groups[index].rows) select.add(new Option(label));
+});
+
+function setEditor(index = null) {
+  editing = index;
+  form.reset();
+  if (index !== null) {
+    for (const field of form.querySelectorAll("input, select")) {
+      field.value = turns[index][field.name];
+    }
+  }
+  document.querySelector("#turn-title").textContent = index === null ? "Anotar turno" : "Editar turno";
+  form.querySelector("[type=submit]").textContent = index === null ? "Guardar turno" : "Guardar cambios";
+  cancelEdit.hidden = index === null;
+  turnDialog.scrollTop = 0;
+}
+
+function renderTurns() {
+  list.replaceChildren();
+  players.replaceChildren();
+  document.querySelector("#empty").hidden = turns.length > 0;
+  const names = new Set();
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const {asker, suspect, weapon, place, giver} = turns[i];
+    names.add(asker);
+    if (giver !== "Nadie") names.add(giver);
+    const item = document.createElement("li");
+    const summary = document.createElement("strong");
+    summary.textContent = `${asker} pidió`;
+    const cards = document.createElement("p");
+    cards.textContent = [suspect, weapon, place].join(" · ");
+    const answer = document.createElement("p");
+    answer.textContent = giver === "Nadie" ? "Nadie dio carta" : `${giver} dio carta`;
+    const edit = document.createElement("button");
+    edit.textContent = "Editar";
+    edit.addEventListener("click", () => setEditor(i));
+    const remove = document.createElement("button");
+    remove.textContent = "Borrar";
+    remove.addEventListener("click", () => {
+      if (!confirm(`¿Borrar el turno ${i + 1} de ${asker}?`)) return;
+      turns.splice(i, 1);
+      if (editing === i) setEditor();
+      else if (editing !== null && editing > i) editing--;
+      renderTurns();
+      save();
+    });
+    item.append(summary, cards, answer, edit, remove);
+    list.append(item);
+  }
+  for (const name of names) players.append(new Option(name));
+}
+
+document.querySelector("#open-turns").addEventListener("click", () => turnDialog.showModal());
+document.querySelector("#close-turns").addEventListener("click", () => turnDialog.close());
+document.querySelector("#nobody").addEventListener("click", () => {
+  form.elements.giver.value = "Nadie";
+});
+cancelEdit.addEventListener("click", () => setEditor());
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const turn = Object.fromEntries(new FormData(form));
+  turn.asker = turn.asker.trim();
+  turn.giver = turn.giver.trim();
+  if (editing === null) turns.push(turn);
+  else turns[editing] = turn;
+  save();
+  setEditor();
+  renderTurns();
+  list.firstElementChild.scrollIntoView({block: "nearest"});
+});
+
 function fill(state) {
+  turns = Array.isArray(state?.turns) ? state.turns : [];
+  setEditor();
+  renderTurns();
   notes.value = typeof state?.notes === "string" ? state.notes : "";
   cells.forEach((button, i) => {
     const value = Number(state?.values?.[i]);

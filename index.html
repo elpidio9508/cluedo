@@ -6,17 +6,18 @@
   <meta name="theme-color" content="#103c34">
   <title>Cluedo · Hoja de detective</title>
   <link rel="icon" href="lupa.svg">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <header>
     <h1><img src="lupa.svg" width="48" height="48" alt="">Cluedo</h1>
     <span class="divider" aria-hidden="true"></span>
+    <button id="open-turns" aria-haspopup="dialog">+ Turno</button>
     <a class="shortcut" href="#notas">Notas</a>
-    <button id="restart">
+    <button id="restart" title="Nueva partida" aria-label="Nueva partida">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.6 7"/></svg>
-      Nueva partida
+      <span>Nueva partida</span>
     </button>
   </header>
   <main>
@@ -39,10 +40,37 @@
     </aside>
   </main>
   <p id="warning" role="alert" hidden>No se puede guardar en este navegador. Si cierras la página perderás los cambios.</p>
-  <dialog aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <dialog id="turns" aria-labelledby="turn-title">
+    <div class="turn-heading">
+      <h2 id="turn-title">Anotar turno</h2>
+      <button id="close-turns" aria-label="Cerrar" autofocus>×</button>
+    </div>
+    <form id="turn-form" autocomplete="off">
+      <datalist id="players"></datalist>
+      <label>¿Quién pidió?
+        <input name="asker" list="players" placeholder="Nombre" required pattern=".*\S.*" maxlength="40">
+      </label>
+      <label>Sospechoso<select name="suspect" required></select></label>
+      <label>Arma<select name="weapon" required></select></label>
+      <label>Lugar<select name="place" required></select></label>
+      <label for="giver">¿Quién dio carta?</label>
+      <div class="giver-row">
+        <input id="giver" name="giver" list="players" placeholder="Nombre" required pattern=".*\S.*" maxlength="40">
+        <button type="button" id="nobody">Nadie</button>
+      </div>
+      <div class="turn-actions">
+        <button type="button" id="cancel-edit" hidden>Cancelar</button>
+        <button type="submit">Guardar turno</button>
+      </div>
+    </form>
+    <h3>Historial de turnos</h3>
+    <p id="empty">Todavía no hay turnos anotados.</p>
+    <ol id="history" reversed aria-live="polite"></ol>
+  </dialog>
+  <dialog id="reset" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <form method="dialog">
       <h2 id="confirm-title">¿Nueva partida?</h2>
-      <p id="confirm-text">Se borrarán todas las marcas y notas de esta hoja.</p>
+      <p id="confirm-text">Se borrarán todas las marcas, notas y turnos de esta hoja.</p>
       <div>
         <button value="cancel" autofocus>Cancelar</button>
         <button value="clear">Borrar y empezar</button>
