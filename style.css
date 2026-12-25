@@ -78,7 +78,9 @@ main { display: grid; grid-template-columns: 1.15fr 1fr; align-items: start }
 }
 #manage svg, #manage span { color: var(--gold) }
 #manage span { margin-left: auto; font-size: 24px; line-height: 1 }
-#player-help { font-size: 13px; margin: 0 0 12px; color: #fff3da }
+#player-help, .row-hint { font-size: 13px; margin: 0 0 10px; color: #fff3da }
+.row-hint u { text-decoration: underline 2px var(--gold); text-underline-offset: 3px }
+.row-hint s { text-decoration: line-through 2px #f4a89e }
 #key:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; font-size: 12px }
 #key span { display: inline-flex; align-items: center; gap: 4px }
 .link-tag, .auto-no, .auto-yes {
@@ -127,7 +129,18 @@ table {
 }
 td, th { padding: 0 }
 th:first-child { width: 46% }
-th div { display: flex; gap: 12px; align-items: center; padding-left: 20px; text-align: left }
+.row-label { display: flex; gap: 12px; align-items: center; padding-left: 20px; text-align: left }
+button.row-label { width: 100%; height: 35px; user-select: none; outline-offset: -3px }
+[data-annotation="suspect"] { background: #fff0bd }
+[data-annotation="suspect"] .card-name {
+  text-decoration: underline 3px #bc7510;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+[data-annotation="excluded"] .card-name {
+  color: #6b6058;
+  text-decoration: line-through 2px #ad382f;
+}
 thead {
   background: #10332d;
   color: var(--paper);
@@ -304,14 +317,14 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
 #history button:last-child { color: #9f382f }
 #warning { background: #fff3da; color: #792d24; padding: 12px; position: fixed; bottom: 0; inset-inline: 0; margin: 0 }
 @media (hover: hover) {
-  td button:hover { background: #dec48755 }
+  td button:hover, button.row-label:hover { box-shadow: inset 0 0 0 40px #dec48733 }
   header button:hover { background: #fff2 }
   #open-turns:hover { background: #f7daa1 }
   dialog button:hover { opacity: .8 }
 }
 @media (max-width: 930px) {
   th:first-child { width: 50% }
-  th div { padding-left: 12px; gap: 8px }
+  .row-label { padding-left: 12px; gap: 8px }
   thead { font-size: 13px; letter-spacing: 1px }
   tbody th { font-size: 14px }
 }
@@ -331,7 +344,7 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
   #turns, #setup, #hand { padding-inline: 16px }
   #sheet { scroll-margin-top: 72px }
   #grid { gap: 14px }
-  td button { height: 39px }
+  td button, button.row-label { height: 39px }
   thead th { height: 40px }
   aside { position: static; scroll-margin-top: 14px }
   .paper { height: clamp(360px, calc(100svh - 174px), 740px) }
@@ -343,7 +356,7 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
   header { gap: 6px }
   h1 { font-size: 29px }
   header button, .shortcut { padding: 0 7px }
-  th div { padding-left: 8px; gap: 5px }
+  .row-label { padding-left: 8px; gap: 5px }
   tbody th { font-size: 13px }
   thead { font-size: 11px; letter-spacing: .5px }
 }
@@ -352,8 +365,8 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
 }
 @media (max-width: 440px), (min-width: 761px) and (max-width: 930px) {
   #grid:is([data-width="5"], [data-width="6"]) th:first-child { width: 40% }
-  #grid:is([data-width="5"], [data-width="6"]) th div { padding-left: 6px; gap: 4px; font-size: 12px; letter-spacing: 0 }
-  #grid:is([data-width="5"], [data-width="6"]) thead th div { font-size: 11px }
+  #grid:is([data-width="5"], [data-width="6"]) .row-label { padding-left: 6px; gap: 4px; font-size: 12px; letter-spacing: 0 }
+  #grid:is([data-width="5"], [data-width="6"]) thead .row-label { font-size: 11px }
   thead button { font-size: 12px }
   thead button small { font-size: 11px }
   .player-row { grid-template-columns: 23px minmax(0, 1fr) 46px 46px; gap: 5px }
@@ -362,7 +375,7 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
 }
 @media (max-width: 365px) {
   #grid:is([data-width="5"], [data-width="6"]) th svg { display: none }
-  #grid:is([data-width="5"], [data-width="6"]) th div { font-size: 11px }
+  #grid:is([data-width="5"], [data-width="6"]) .row-label { font-size: 11px }
   .player-row select { font-size: 12px }
   #key:not([hidden]) { gap: 5px; font-size: 11px }
 }

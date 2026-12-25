@@ -66,6 +66,7 @@ let editing = null;
 let roster = [];
 let columns = [];
 let ordered = false;
+let annotations = {};
 
 function isSelfName(name) {
   return name.trim().toLocaleLowerCase("es") === "yo";
@@ -91,11 +92,32 @@ function mark(button, value) {
 function save() {
   try {
     const values = labels.map((_, i) => columns.map(col => col[i].dataset.mark).join("")).join("");
-    localStorage.setItem(key, JSON.stringify({values, roster, ordered, notes: notes.value, turns}));
+    localStorage.setItem(key, JSON.stringify({values, roster, ordered, notes: notes.value, turns, annotations}));
     warning.hidden = true;
   } catch {
     warning.hidden = false;
   }
+}
+
+function makeCardLabel(label, shape) {
+  const button = document.createElement("button");
+  button.className = "row-label";
+  button.innerHTML = `${icon(shape)}<span class="card-name">${label}</span>`;
+  function display() {
+    const state = annotations[label];
+    button.dataset.annotation = state || "";
+    const action = state === "suspect" ? "subrayado, tocar para tachar" :
+      state === "excluded" ? "tachado, tocar para quitar la marca" : "tocar para subrayar";
+    button.setAttribute("aria-label", label + ", " + action);
+  }
+  button.addEventListener("click", () => {
+    if (annotations[label] === "excluded") delete annotations[label];
+    else annotations[label] = annotations[label] === "suspect" ? "excluded" : "suspect";
+    display();
+    save();
+  });
+  display();
+  return button;
 }
 
 function renderGrid(values = "") {
@@ -105,13 +127,13 @@ function renderGrid(values = "") {
   grid.dataset.width = width;
   const help = document.querySelector("#player-help");
   help.hidden = !roster.length;
-  help.textContent = ordered ? "Toca una letra para descartar la carta y otra vez para deshacer. Toca un nombre para marcar sus cartas." : "Confirma el orden en «Jugadores, orden y cartas» para activar los descartes automáticos.";
+  help.textContent = ordered ? "Toca una letra para descartar o deshacer. Toca un jugador para marcar sus cartas." : "Confirma el orden en «Jugadores, orden y cartas» para activar los descartes automáticos.";
   document.querySelector("#key").hidden = !ordered;
   for (const group of groups) {
     const table = document.createElement("table");
     table.setAttribute("aria-label", group.name);
     const head = table.createTHead().insertRow();
-    head.innerHTML = `<th scope="col"><div>${icon(group.icon)}${group.name}</div></th>`;
+    head.innerHTML = `<th scope="col"><div class="row-label">${icon(group.icon)}${group.name}</div></th>`;
     columns.forEach((_, c) => {
       const th = document.createElement("th");
       th.scope = "col";
@@ -131,7 +153,10 @@ function renderGrid(values = "") {
     const body = table.createTBody();
     for (const [label, shape] of group.rows) {
       const row = body.insertRow();
-      row.innerHTML = `<th scope="row"><div>${icon(shape)}${label}</div></th>`;
+      const heading = document.createElement("th");
+      heading.scope = "row";
+      heading.append(makeCardLabel(label, shape));
+      row.append(heading);
       columns.forEach((col, c) => {
         const i = col.length;
         const button = document.createElement("button");
@@ -587,6 +612,7 @@ function fill(state) {
     namedSelf.name = "Yo";
   }
   ordered = roster.length > 0 && state?.ordered === true;
+  annotations = {...state?.annotations};
   renderGrid(state?.values);
   turns = Array.isArray(state?.turns) ? state.turns : [];
   setEditor();
