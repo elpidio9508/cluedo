@@ -67,6 +67,14 @@ let roster = [];
 let columns = [];
 let ordered = false;
 
+function isSelfName(name) {
+  return name.trim().toLocaleLowerCase("es") === "yo";
+}
+
+function selfLabel(player) {
+  return player.me && !isSelfName(player.name);
+}
+
 function icon(shape) {
   if (shape.startsWith("#")) {
     return `<span class="token" style="--color:${shape}"></span>`;
@@ -158,7 +166,7 @@ function updateCounts() {
     grid.querySelectorAll(`thead th:nth-child(${c + 2}) button`).forEach(button => {
       button.querySelector("small").textContent = count;
       button.title = `${player.name} · ${count} cartas`;
-      button.setAttribute("aria-label", button.title + (player.me ? ", yo" : ""));
+      button.setAttribute("aria-label", button.title + (selfLabel(player) ? ", yo" : ""));
       button.classList.toggle("excess", excess);
     });
     if (hand.open && Number(hand.dataset.column) === c) {
@@ -190,7 +198,7 @@ function changeMark(c, i, value) {
 function openHand(c) {
   const player = roster[c];
   hand.dataset.column = c;
-  document.querySelector("#hand-title").textContent = [player.name, player.me ? "Yo" : "", player.character].filter(Boolean).join(" · ");
+  document.querySelector("#hand-title").textContent = [player.name, selfLabel(player) ? "Yo" : "", player.character].filter(Boolean).join(" · ");
   const cards = document.querySelector("#cards");
   cards.replaceChildren();
   let index = 0;
@@ -243,8 +251,13 @@ function addSeat(original) {
   const player = roster[original];
   // Keep the original column index even when a middle seat is removed.
   if (original !== undefined) row.dataset.original = original;
-  row.querySelector("[type=radio]").checked = player?.me ?? (original === 0);
-  row.querySelector("[type=text]").value = player?.name ?? "";
+  const me = row.querySelector("[type=radio]");
+  const name = row.querySelector("[type=text]");
+  me.checked = player?.me ?? false;
+  name.value = player?.name ?? "";
+  name.addEventListener("change", () => {
+    if (isSelfName(name.value)) me.checked = true;
+  });
   row.querySelector("[type=number]").value = player?.total ?? "";
   const select = row.querySelector("select");
   for (const [label] of groups[0].rows) select.add(new Option(label));
@@ -279,7 +292,7 @@ document.querySelector("#roster-form").addEventListener("submit", event => {
     const name = row.querySelector("[type=text]");
     const total = row.querySelector("[type=number]");
     return {
-      name: name.value.trim() || name.placeholder,
+      name: isSelfName(name.value) ? "Yo" : name.value.trim() || name.placeholder,
       me: row.querySelector("[type=radio]").checked,
       character: row.querySelector("select").value,
       total: total.value === "" ? null : total.valueAsNumber
@@ -341,7 +354,7 @@ function configureTurnFields() {
     select.required = true;
     select.add(new Option("Selecciona…", "", true, true));
     for (const player of roster) {
-      select.add(new Option(player.name + (player.me ? " (yo)" : ""), player.name));
+      select.add(new Option(player.name + (selfLabel(player) ? " (yo)" : ""), player.name));
     }
     if (select.name === "giver") select.add(new Option("Nadie"));
     current.replaceWith(select);
@@ -534,6 +547,12 @@ form.addEventListener("submit", event => {
 
 function fill(state) {
   roster = Array.isArray(state?.roster) ? state.roster : [];
+  // Early versions preselected seat one even if another player was explicitly named Yo.
+  const namedSelf = roster.find(player => isSelfName(player.name));
+  if (namedSelf) {
+    for (const player of roster) player.me = player === namedSelf;
+    namedSelf.name = "Yo";
+  }
   ordered = roster.length > 0 && state?.ordered === true;
   renderGrid(state?.values);
   turns = Array.isArray(state?.turns) ? state.turns : [];
