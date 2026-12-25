@@ -103,6 +103,7 @@ td .link-tag { font-size: 12px; padding-inline: 1px }
 #history .link-tag, #turn-summary .link-tag { margin-right: 6px }
 .auto-no, td button[data-auto="1"] { background: #f5f0e5; color: #897362; font: 600 18px/1 Arial, sans-serif }
 .auto-yes, td button[data-auto="2"] { background: #dfefe6; color: #216853; font: bold 18px/1 Arial, sans-serif; text-decoration: underline dashed; text-underline-offset: 3px }
+td button[data-seen] { background: #e2efde; color: #146448; font: 700 25px/1 Arial, sans-serif; text-decoration: none }
 #logic-status, #turns #turn-error { margin: 10px 0; padding: 10px; font-size: 14px; color: #802c1a; background: #ffe8d7; border-radius: 8px; overflow-wrap: anywhere }
 #turns #turn-order, #turns #pass-preview, #turns .pass-detail { color: #476254; font-size: 14px; overflow-wrap: anywhere; margin: 6px 0 12px }
 #turns #turn-order { background: #ebe8d8; padding: 10px; border-radius: 8px; font-weight: 600 }
@@ -265,8 +266,8 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
 .turn-heading { position: sticky; top: 0; justify-content: space-between; background: var(--paper); padding: 12px 0 8px }
 #close-turns, .dismiss, .remove-player { border: 0; font-size: 28px; font-weight: 400 }
 #turn-form label { display: block; font: 600 14px/1.5 "Segoe UI", system-ui, sans-serif; margin-bottom: 10px }
-#turn-form input { margin-bottom: 10px }
-#turn-form input, dialog select, .player-row input:not([type=radio]) {
+#turn-form > input { margin-bottom: 10px }
+#turn-form > input, dialog select, .player-row input:not([type=radio]) {
   display: block;
   min-width: 0;
   width: 100%;
@@ -279,6 +280,24 @@ dialog [value="clear"], dialog [type="submit"], #done { background: var(--ink); 
   height: 41px;
   padding-inline: 10px;
 }
+#shown-card { margin: 14px 0 10px; padding: 0; border: 0; min-width: 0 }
+#shown-card legend { font-weight: 600; font-size: 14px; padding: 0 0 6px }
+#shown-card div { display: grid; gap: 5px }
+#turn-form #shown-card label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  min-height: 41px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-weight: 500;
+  background: white;
+  cursor: pointer;
+}
+#shown-card input { margin: 0; width: 18px; height: 18px; accent-color: var(--ink) }
+#turn-form #shown-card label:has(:checked) { background: #e2efde; border-color: #487963 }
 #setup p { font-size: 14px; margin: 0 0 12px }
 .player-row {
   display: grid;

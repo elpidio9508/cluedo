@@ -17,11 +17,14 @@ function responseOrder(roster, turns, labels) {
     const nobody = normalize(turn.giver) === "nadie";
     const giver = nobody ? -1 : playerIndex(turn.giver);
     const cards = [turn.suspect, turn.weapon, turn.place].map(card => labels.indexOf(card));
-    const clue = {letter, passed: [], giver, cards, remaining: [], issue: ""};
+    const shown = turn.shown ? labels.indexOf(turn.shown) : null;
+    const clue = {letter, passed: [], giver, cards, shown, remaining: [], issue: ""};
     if (asker < 0 || (!nobody && giver < 0)) {
       clue.issue = "Revisa los nombres de los jugadores.";
     } else if (asker === giver) {
       clue.issue = "Quien pregunta no puede responder a su propio turno.";
+    } else if (shown !== null && (nobody || shown < 0 || !cards.includes(shown))) {
+      clue.issue = "Revisa la carta mostrada y quién respondió.";
     } else {
       // Stop before the responder, or before the asker if everyone passed.
       for (let step = 1; step < roster.length; step++) {
@@ -35,7 +38,7 @@ function responseOrder(roster, turns, labels) {
 }
 
 // 0 = unknown, 1 = ruled out, 2 = owned. A handwritten ? is not evidence.
-function deducir(roster, turns, labels, marks) {
+function deducir(roster, turns, labels, marks, ordered = true) {
   const clues = responseOrder(roster, turns, labels);
   for (const clue of clues) {
     if (clue.cards.includes(-1) || new Set(clue.cards).size !== 3) {
@@ -60,10 +63,16 @@ function deducir(roster, turns, labels, marks) {
   }
 
   for (const clue of clues) {
+    if (clue.issue) continue;
+    if (clue.shown !== null) {
+      set(clue.giver, clue.shown, 2, `Mostró esa carta en el turno ${clue.letter}.`);
+    }
+    if (!ordered) continue;
     for (const c of clue.passed) {
       for (const i of clue.cards) set(c, i, 1, `Pasó en el turno ${clue.letter}.`);
     }
   }
+  if (!ordered) return {matrix, clues, error};
 
   // Every pass through the loop either fills an unknown cell or finishes.
   do {

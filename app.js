@@ -164,6 +164,11 @@ function renderGrid(values = "") {
         const value = Number(values[i * width + c]);
         mark(button, marks[value] ? value : 0);
         button.addEventListener("click", () => {
+          if (button.dataset.seen) {
+            setEditor(Number(button.dataset.seen));
+            turnDialog.showModal();
+            return;
+          }
           if (button.dataset.auto === "2") {
             if (confirm(`Se deduce que ${roster[c].name} tiene «${label}». ¿También has visto esta carta y quieres confirmarla?`)) changeMark(c, i, 2);
             return;
@@ -203,13 +208,17 @@ function updateCounts() {
 }
 
 function ownerOf(i) {
-  return columns.findIndex(col => col[i].dataset.mark === "2");
+  return columns.findIndex(col => col[i].dataset.mark === "2" || col[i].dataset.seen);
 }
 
 function changeMark(c, i, value) {
   if (roster.length && value === 2) {
     const owner = ownerOf(i);
     if (owner !== -1 && owner !== c) {
+      if (columns[owner][i].dataset.seen) {
+        alert(`${roster[owner].name} te mostró «${labels[i]}». Para corregirlo, toca el ✓ de esa carta en la tabla.`);
+        return false;
+      }
       if (!confirm(`${roster[owner].name} ya tiene «${labels[i]}». ¿Pasar la carta a ${roster[c].name}?`)) return false;
       mark(columns[owner][i], 0);
     }
@@ -359,7 +368,8 @@ document.querySelector("#roster-form").addEventListener("submit", event => {
   setup.close();
 });
 
-["suspect", "weapon", "place"].forEach((name, index) => {
+const cardFields = ["suspect", "weapon", "place"];
+cardFields.forEach((name, index) => {
   const select = form.elements[name];
   select.add(new Option("Selecciona…", "", true, true));
   for (const [label] of groups[index].rows) select.add(new Option(label));
@@ -407,6 +417,22 @@ function describePasses(clue) {
   return (names.length === 1 ? "Pasó " : "Pasaron ") + names.join(" → ") + ".";
 }
 
+const shownCard = document.querySelector("#shown-card");
+function askShownCard(asker, giver) {
+  const me = roster.find(player => player.me)?.name.toLocaleLowerCase("es") ?? "yo";
+  const cards = cardFields.map(name => form.elements[name].value);
+  const show = asker === me && giver && giver !== "nadie" && giver !== asker && cards.every(Boolean);
+  shownCard.disabled = shownCard.hidden = !show;
+  const context = JSON.stringify([asker, giver, ...cards]);
+  if (shownCard.dataset.context === context) return;
+  shownCard.dataset.context = context;
+  shownCard.querySelectorAll("input").forEach((radio, i) => {
+    radio.checked = false;
+    radio.value = cards[i];
+    radio.nextElementSibling.textContent = cards[i];
+  });
+}
+
 function previewOrder() {
   const preview = document.querySelector("#pass-preview");
   preview.hidden = true;
@@ -422,6 +448,7 @@ function previewOrder() {
     option.disabled = !!asker && !option.dataset.other && option.value.toLocaleLowerCase("es") === asker;
   }
   if (giver.selectedOptions[0]?.disabled) giver.value = "";
+  askShownCard(asker, playerValue(giver).toLocaleLowerCase("es"));
   if (!ordered || !asker || !giver.value) return;
   const [clue] = responseOrder(roster, [{asker, giver: giver.value}], labels);
   preview.textContent = describePasses(clue);
@@ -449,6 +476,9 @@ function setEditor(index = null) {
   form.querySelector("[type=submit]").textContent = index === null ? "Guardar turno" : "Guardar cambios";
   cancelEdit.hidden = index === null;
   previewOrder();
+  if (index !== null && turns[index].shown && !shownCard.disabled) {
+    form.elements.shown.value = turns[index].shown;
+  }
   turnDialog.scrollTop = 0;
 }
 
@@ -461,7 +491,7 @@ function renderTurns() {
   document.querySelector("#empty").hidden = turns.length > 0;
   const names = new Set(roster.map(player => player.name));
   for (let i = turns.length - 1; i >= 0; i--) {
-    const {asker, suspect, weapon, place, giver} = turns[i];
+    const {asker, suspect, weapon, place, giver, shown} = turns[i];
     names.add(asker);
     if (giver !== "Nadie") names.add(giver);
     const item = document.createElement("li");
@@ -470,7 +500,7 @@ function renderTurns() {
     const cards = document.createElement("p");
     cards.textContent = [suspect, weapon, place].join(" · ");
     const answer = document.createElement("p");
-    answer.textContent = `${giver} dio carta`;
+    answer.textContent = shown ? `${giver} te mostró «${shown}»` : `${giver} dio carta`;
     const line = document.createElement("li");
     const player = document.createElement("strong");
     player.textContent = asker;
@@ -507,8 +537,8 @@ function clueTag(letter) {
 // Only data-mark is saved. Every automatic mark is rebuilt from the raw evidence.
 function refreshDeductions() {
   const manual = columns.map(col => col.map(cell => Number(cell.dataset.mark)));
-  const {matrix, clues, error} = ordered
-    ? deducir(roster, turns, labels, manual)
+  const {matrix, clues, error} = ordered || (roster.length && turns.some(turn => turn.shown))
+    ? deducir(roster, turns, labels, manual, ordered)
     : {matrix: manual, clues: [], error: ""};
   const issues = clues.filter(clue => clue.issue).map(clue => clue.letter);
   const message = error ? error + " Deducciones en pausa." :
@@ -519,8 +549,15 @@ function refreshDeductions() {
     status.textContent = message;
   }
   const links = columns.map(col => col.map(() => []));
-  for (const col of columns) for (const cell of col) delete cell.dataset.linked;
+  for (const col of columns) for (const cell of col) {
+    delete cell.dataset.linked;
+    delete cell.dataset.seen;
+  }
   clues.forEach((clue, index) => {
+    if (!error && !clue.issue && clue.shown !== null) {
+      columns[clue.giver][clue.shown].dataset.seen = index;
+    }
+    if (!ordered) return;
     const row = list.children[turns.length - 1 - index];
     const note = summaryList.children[turns.length - 1 - index];
     for (const item of [row, note]) {
@@ -534,7 +571,7 @@ function refreshDeductions() {
       row.querySelector("button").before(detail);
     }
     detail.textContent = clue.issue || describePasses(clue);
-    if (clue.issue || clue.giver === -1) return;
+    if (clue.issue || clue.giver === -1 || clue.shown !== null) return;
     for (const i of clue.cards) columns[clue.giver][i].dataset.linked = "true";
     if (error) return;
     for (const i of clue.remaining) links[clue.giver][i].push(clue.letter);
@@ -560,12 +597,13 @@ function refreshDeductions() {
       cell.append(badge);
       cell.title = cell.dataset.label + ", posible en " + letters.join(", ");
     }
+    if (cell.dataset.seen) cell.title = cell.dataset.label + ", carta vista. Toca para editar el turno.";
     if (cell.title) cell.setAttribute("aria-label", cell.title);
     if (hand.open && Number(hand.dataset.column) === c) {
       const box = hand.querySelectorAll("input")[i];
       box.checked = value === 2 || auto === 2;
-      box.disabled = auto === 2;
-      box.closest("label").dataset.hint = auto === 2 ? "Deducida" : auto === 1 ? "Descartada" : letters.join(" · ");
+      box.disabled = auto === 2 || !!cell.dataset.seen;
+      box.closest("label").dataset.hint = cell.dataset.seen ? "Vista" : auto === 2 ? "Deducida" : auto === 1 ? "Descartada" : letters.join(" · ");
     }
   }));
   updateCounts();

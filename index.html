@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#103c34">
   <title>Cluedo · Hoja de detective</title>
   <link rel="icon" href="lupa.svg">
-  <link rel="stylesheet" href="style.css?v=8">
-  <script defer src="deducciones.js?v=5"></script>
-  <script defer src="app.js?v=8"></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script defer src="deducciones.js?v=9"></script>
+  <script defer src="app.js?v=9"></script>
 </head>
 <body>
   <header>
@@ -107,6 +107,14 @@
       <label>Lugar<select name="place" required></select></label>
       <label>¿Quién dio carta?<select id="giver" name="giver" required></select></label>
       <input id="new-giver" aria-label="Nombre de quien dio carta" placeholder="Nombre de quien dio carta" maxlength="40" pattern=".*\S.*" required hidden disabled>
+      <fieldset id="shown-card" disabled hidden>
+        <legend>¿Qué carta te mostraron?</legend>
+        <div>
+          <label><input type="radio" name="shown" required><span></span></label>
+          <label><input type="radio" name="shown" required><span></span></label>
+          <label><input type="radio" name="shown" required><span></span></label>
+        </div>
+      </fieldset>
       <p id="pass-preview" aria-live="polite" hidden></p>
       <div class="turn-actions">
         <button type="button" id="cancel-edit" hidden>Cancelar</button>
