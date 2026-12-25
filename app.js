@@ -433,6 +433,35 @@ function askShownCard(asker, giver) {
   });
 }
 
+const replyAlert = document.querySelector("#reply-alert");
+function checkMyReply(asker, giver, response) {
+  replyAlert.hidden = true;
+  const me = roster.findIndex(player => player.me);
+  if (me < 0 || !asker || asker === roster[me].name.toLocaleLowerCase("es") || isSelfName(asker)) return;
+  if (giver && giver !== "nadie" && (!ordered || !response.passed.includes(me))) return;
+  const requested = cardFields.map(name => form.elements[name].value).filter(Boolean);
+  if (!requested.length) return;
+  const mine = requested.filter(card => columns[me][labels.indexOf(card)].dataset.mark === "2");
+  let title;
+  let detail;
+  if (mine.length) {
+    const first = ordered && response.passed[0] === me;
+    if (giver) title = "Revisa la respuesta. Te toca mostrar una carta.";
+    else if (first) title = "Te toca mostrar una carta.";
+    else title = "Si te llega el turno, muestra una carta.";
+    detail = mine.length === 1 ? `Tienes «${mine[0]}».` : "Elige solo una · " + mine.join(" · ");
+  } else {
+    // An inferred card warrants a reminder to check the hand, not a definite claim.
+    const possible = requested.filter(card => columns[me][labels.indexOf(card)].dataset.auto === "2");
+    if (!possible.length || editing !== null) return;
+    title = "Comprueba tu mano antes de pasar.";
+    detail = "Según las deducciones podrías tener " + possible.join(" o ") + ".";
+  }
+  replyAlert.querySelector("strong").textContent = title;
+  replyAlert.querySelector("span").textContent = detail;
+  replyAlert.hidden = false;
+}
+
 function previewOrder() {
   const preview = document.querySelector("#pass-preview");
   preview.hidden = true;
@@ -448,9 +477,11 @@ function previewOrder() {
     option.disabled = !!asker && !option.dataset.other && option.value.toLocaleLowerCase("es") === asker;
   }
   if (giver.selectedOptions[0]?.disabled) giver.value = "";
-  askShownCard(asker, playerValue(giver).toLocaleLowerCase("es"));
+  const responder = playerValue(giver).toLocaleLowerCase("es");
+  askShownCard(asker, responder);
+  const [clue] = responseOrder(roster, [{asker, giver: responder || "Nadie"}], labels);
+  checkMyReply(asker, responder, clue);
   if (!ordered || !asker || !giver.value) return;
-  const [clue] = responseOrder(roster, [{asker, giver: giver.value}], labels);
   preview.textContent = describePasses(clue);
   preview.hidden = false;
 }
@@ -609,7 +640,10 @@ function refreshDeductions() {
   updateCounts();
 }
 
-document.querySelector("#open-turns").addEventListener("click", () => turnDialog.showModal());
+document.querySelector("#open-turns").addEventListener("click", () => {
+  previewOrder();
+  turnDialog.showModal();
+});
 document.querySelector("#close-turns").addEventListener("click", () => turnDialog.close());
 cancelEdit.addEventListener("click", () => setEditor());
 form.addEventListener("submit", event => {

@@ -107,6 +107,21 @@ td button[data-seen] { background: #e2efde; color: #146448; font: 700 25px/1 Ari
 #logic-status, #turns #turn-error { margin: 10px 0; padding: 10px; font-size: 14px; color: #802c1a; background: #ffe8d7; border-radius: 8px; overflow-wrap: anywhere }
 #turns #turn-order, #turns #pass-preview, #turns .pass-detail { color: #476254; font-size: 14px; overflow-wrap: anywhere; margin: 6px 0 12px }
 #turns #turn-order { background: #ebe8d8; padding: 10px; border-radius: 8px; font-weight: 600 }
+#reply-alert:not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 12px 0;
+  padding: 11px;
+  border: 1px solid #d59b37;
+  border-radius: 8px;
+  background: #fff0c8;
+  color: #623806;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#reply-alert svg { flex: none; color: #905309 }
+#reply-alert span { display: block; margin-top: 3px }
 #grid { display: grid; grid-template-columns: 100%; gap: 18px }
 thead button {
   width: 100%;
