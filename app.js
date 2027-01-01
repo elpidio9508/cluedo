@@ -4,6 +4,7 @@
 const groups = [
   {
     name: "Sospechosos",
+    field: "suspect",
     icon: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2Z",
     rows: [
       ["Coronel Mustard", "#d9a022"],
@@ -16,6 +17,7 @@ const groups = [
   },
   {
     name: "Armas",
+    field: "weapon",
     icon: "M3 3l5 1 10 11-3 3L4 8ZM13 20l7-7m-3 4 4 4m-2 0 2-2",
     rows: [
       ["Puñal", "m3 21 2-6L15 5l4 4L9 19Zm10-17 7 7m-3-5 3-4 2 2-4 3M5 19l10-10"],
@@ -28,6 +30,7 @@ const groups = [
   },
   {
     name: "Lugar del crimen",
+    field: "place",
     icon: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
     rows: [
       ["Hall", "M3 21h18M5 21V3h14v18M8 21V6h8v15m-3-8h1"],
@@ -368,12 +371,18 @@ document.querySelector("#roster-form").addEventListener("submit", event => {
   setup.close();
 });
 
-const cardFields = ["suspect", "weapon", "place"];
-cardFields.forEach((name, index) => {
-  const select = form.elements[name];
+for (const {field, rows} of groups) {
+  const select = form.elements[field];
   select.add(new Option("Selecciona…", "", true, true));
-  for (const [label] of groups[index].rows) select.add(new Option(label));
-});
+  for (const [label] of rows) select.add(new Option(label));
+}
+
+const cardFields = [...form.querySelectorAll("select")].filter(select =>
+  groups.some(group => group.field === select.name)
+);
+function turnCards(turn) {
+  return cardFields.map(select => turn ? turn[select.name] : select.value);
+}
 
 const playerFields = [form.elements.asker, form.elements.giver];
 function configureTurnFields() {
@@ -420,7 +429,7 @@ function describePasses(clue) {
 const shownCard = document.querySelector("#shown-card");
 function askShownCard(asker, giver) {
   const me = roster.find(player => player.me)?.name.toLocaleLowerCase("es") ?? "yo";
-  const cards = cardFields.map(name => form.elements[name].value);
+  const cards = turnCards();
   const show = asker === me && giver && giver !== "nadie" && giver !== asker && cards.every(Boolean);
   shownCard.disabled = shownCard.hidden = !show;
   const context = JSON.stringify([asker, giver, ...cards]);
@@ -439,7 +448,7 @@ function checkMyReply(asker, giver, response) {
   const me = roster.findIndex(player => player.me);
   if (me < 0 || !asker || asker === roster[me].name.toLocaleLowerCase("es") || isSelfName(asker)) return;
   if (giver && giver !== "nadie" && (!ordered || !response.passed.includes(me))) return;
-  const requested = cardFields.map(name => form.elements[name].value).filter(Boolean);
+  const requested = turnCards().filter(Boolean);
   if (!requested.length) return;
   const mine = requested.filter(card => columns[me][labels.indexOf(card)].dataset.mark === "2");
   let title;
@@ -532,20 +541,21 @@ function renderTurns() {
   document.querySelector("#empty").hidden = turns.length > 0;
   const names = new Set(roster.map(player => player.name));
   for (let i = turns.length - 1; i >= 0; i--) {
-    const {asker, suspect, weapon, place, giver, shown} = turns[i];
+    const {asker, giver, shown} = turns[i];
+    const requested = turnCards(turns[i]);
     names.add(asker);
     if (giver !== "Nadie") names.add(giver);
     const item = document.createElement("li");
     const summary = document.createElement("strong");
     summary.textContent = `${asker} pidió`;
     const cards = document.createElement("p");
-    cards.textContent = [suspect, weapon, place].join(" · ");
+    cards.textContent = requested.join(" · ");
     const answer = document.createElement("p");
     answer.textContent = shown ? `${giver} te mostró «${shown}»` : `${giver} dio carta`;
     const line = document.createElement("li");
     const player = document.createElement("strong");
     player.textContent = asker;
-    line.append(player, ` pidió ${suspect}, ${weapon} y ${place}. ${answer.textContent}.`);
+    line.append(player, ` pidió ${requested[0]}, ${requested[1]} y ${requested[2]}. ${answer.textContent}.`);
     summaryList.append(line);
     const edit = document.createElement("button");
     edit.textContent = "Editar";
@@ -556,7 +566,7 @@ function renderTurns() {
       if (!confirm(`¿Borrar el turno ${i + 1} de ${asker}?`)) return;
       const refreshDefault = ordered && editing === null && i === turns.length - 1 &&
         form.elements.asker.value === nextAsker() && !form.elements.giver.value &&
-        cardFields.every(name => !form.elements[name].value);
+        cardFields.every(select => !select.value);
       turns.splice(i, 1);
       if (editing === i || refreshDefault) setEditor();
       else if (editing !== null && editing > i) editing--;
@@ -620,8 +630,8 @@ function refreshDeductions() {
     if (error) return;
     for (const i of clue.remaining) links[clue.giver][i].push(clue.letter);
     if (clue.remaining.length) {
-      detail.textContent += " Posibles cartas de " + roster[clue.giver].name + " · " +
-        clue.remaining.map(i => labels[i]).join(", ");
+      const possible = turnCards(turns[index]).filter(card => clue.remaining.includes(labels.indexOf(card)));
+      detail.textContent += " Posibles cartas de " + roster[clue.giver].name + " · " + possible.join(", ");
     }
   });
   columns.forEach((col, c) => col.forEach((cell, i) => {
